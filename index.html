@@ -1,0 +1,2911 @@
+<!doctype html>
+<html lang="zh-TW"><head><script data-od-sandbox-shim="">(function(){
+  function makeStore(){
+    var data = {};
+    var api = {
+      getItem: function(k){ return Object.prototype.hasOwnProperty.call(data, k) ? data[k] : null; },
+      setItem: function(k, v){ data[k] = String(v); },
+      removeItem: function(k){ delete data[k]; },
+      clear: function(){ data = {}; },
+      key: function(i){ return Object.keys(data)[i] || null; }
+    };
+    Object.defineProperty(api, 'length', { get: function(){ return Object.keys(data).length; } });
+    return api;
+  }
+  function tryShim(name){
+    var works = false;
+    try { works = !!window[name] && typeof window[name].getItem === 'function'; void window[name].length; }
+    catch (_) { works = false; }
+    if (works) return;
+    try { Object.defineProperty(window, name, { configurable: true, value: makeStore() }); }
+    catch (_) { try { window[name] = makeStore(); } catch (__) {} }
+  }
+  tryShim('localStorage');
+  tryShim('sessionStorage');
+  document.addEventListener('click', (e) => {
+    if (!e.target || !(e.target instanceof Element)) return;
+    var link = e.target.closest('a[href]');
+    if (!link) return;
+    var href = link.getAttribute('href');
+    if (href === null) return;
+    var isAnchor = href.startsWith('#') || href === '';
+    if (isAnchor) {
+      e.preventDefault();
+      if (href === '' || href === '#') {
+        window.scrollTo({ top: 0 });
+        history.replaceState(null, '', ' ');
+      } else {
+        var targetId = href.slice(1);
+        var target = targetId ? document.getElementById(targetId) : null;
+        if (target) {
+          target.scrollIntoView();
+          location.hash === href && history.replaceState(null, '', ' ');
+          location.hash = href;
+        }
+      }
+    } else if (link.getAttribute('target') === '_blank') {
+      e.preventDefault();
+      let safe = false;
+      try {
+        var url = new URL(href, location.href);
+        safe =
+          url.protocol === 'http:' ||
+          url.protocol === 'https:' ||
+          url.protocol === 'mailto:';
+      } catch (_) {}
+      safe && window.open(href, '_blank', 'noopener,noreferrer');
+    }
+  });
+})();</script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>租賃管理人員報名系統</title>
+  <style>
+    /* ─── Neutral Modern Design System Tokens ─────────────────────── */
+    :root {
+      --bg:      #fafafa;
+      --surface: #ffffff;
+      --fg:      #111111;
+      --muted:   #6b6b6b;
+      --border:  #e5e5e5;
+      --accent:  #2f6feb;
+
+      --font-display: "Inter", -apple-system, system-ui, sans-serif;
+      --font-body:    "Inter", -apple-system, system-ui, sans-serif;
+      --font-mono:    ui-monospace, "JetBrains Mono", monospace;
+
+      /* derived colors */
+      --accent-soft: color-mix(in oklch, var(--accent) 14%, transparent);
+      --fg-soft:     color-mix(in oklch, var(--fg) 6%, transparent);
+      --success:     #17a34a;
+      --warn:        #eab308;
+      --danger:      #dc2626;
+
+      /* typography scale */
+      --fs-h1: clamp(28px, 4vw, 48px);
+      --fs-h2: clamp(32px, 4vw, 48px);
+      --fs-h3: 22px;
+      --fs-lead: 19px;
+      --fs-body: 16px;
+      --fs-meta: 13px;
+
+      /* spacing */
+      --gap-xs: 8px;
+      --gap-sm: 12px;
+      --gap-md: 20px;
+      --gap-lg: 32px;
+      --gap-xl: 56px;
+      --gap-2xl: 96px;
+      --container: 1120px;
+      --gutter: 32px;
+
+      --radius: 10px;
+      --radius-lg: 16px;
+      --radius-sm: 6px;
+    }
+    /* ─── reset & base ──────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--font-body);
+      font-size: var(--fs-body);
+      line-height: 1.55;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+    }
+    img, svg { display: block; max-width: 100%; }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; cursor: pointer; }
+    p { text-wrap: pretty; }
+    h1, h2, h3, h4 { text-wrap: balance; }
+
+    /* ─── layout primitives ─────────────────────────────────────────── */
+    .container {
+      max-width: var(--container);
+      margin-inline: auto;
+      padding-inline: var(--gutter);
+    }
+    .section {
+      padding-block: clamp(48px, 8vw, var(--gap-2xl));
+    }
+    .stack { display: flex; flex-direction: column; }
+    .stack > * + * { margin-top: var(--gap-md); }
+    .row { display: flex; align-items: center; gap: var(--gap-md); }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-md); }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--gap-lg); }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap-lg); }
+    .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--gap-md); }
+
+    /* ─── 進度條樣式 ────────────────────────────────────────────────── */
+    .progress-container {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      margin-bottom: 32px;
+      position: relative;
+      z-index: 1;
+    }
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .progress-title {
+      font-weight: 600;
+      color: var(--fg);
+    }
+    .progress-percentage {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: var(--bg);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), color-mix(in oklch, var(--accent) 80%, white));
+      transition: width 0.3s ease;
+      border-radius: 4px;
+    }
+    .progress-details {
+      margin-top: 8px;
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    @media (max-width: 920px) {
+      .grid-2, .grid-3, .form-grid { grid-template-columns: 1fr; }
+    }
+
+    /* ─── typography ────────────────────────────────────────────────── */
+    .h1, h1 { font-family: var(--font-display); font-size: var(--fs-h1); line-height: 1.04; letter-spacing: -0.02em; margin: 0; }
+    .h2, h2 { font-family: var(--font-display); font-size: var(--fs-h2); line-height: 1.1; letter-spacing: -0.015em; margin: 0; }
+    .h3, h3 { font-size: var(--fs-h3); font-weight: 600; line-height: 1.3; letter-spacing: -0.005em; margin: 0; }
+    .lead   { font-size: var(--fs-lead); line-height: 1.55; color: var(--muted); max-width: 60ch; margin: 0; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin: 0 0 var(--gap-md);
+    }
+    .meta { font-family: var(--font-mono); font-size: var(--fs-meta); color: var(--muted); }
+    .num  { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+    /* ─── navigation ────────────────────────────────────────────────── */
+    .topnav {
+      position: sticky; top: 0; z-index: 1000;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .topnav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-block: 12px;
+      flex-wrap: nowrap;
+    }
+    .topnav .logo {
+      font-family: var(--font-display);
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .topnav .logo-icon {
+      width: 32px;
+      height: 32px;
+      background: var(--accent);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 16px;
+    }
+    /* Desktop nav - hidden on mobile, shown on desktop */
+    .topnav nav {
+      display: none;
+      gap: 4px;
+    }
+    @media (min-width: 769px) {
+      .topnav nav {
+        display: flex;
+      }
+    }
+    .topnav nav button {
+      font-size: 14px;
+      color: var(--muted);
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 8px 16px;
+      border-radius: var(--radius);
+      transition: all 0.15s ease;
+    }
+    .topnav nav button:hover {
+      color: var(--fg);
+      background: var(--fg-soft);
+    }
+    .topnav nav button.active {
+      color: var(--accent);
+      font-weight: 600;
+      background: var(--accent-soft);
+    }
+    /* Sidebar toggle button (visible on mobile, hidden on desktop) */
+    .sidebar-toggle {
+      display: flex;
+      width: 40px;
+      height: 40px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 8px;
+      border-radius: var(--radius);
+      transition: background 0.15s ease;
+      order: -1;
+    }
+    /* Hide sidebar toggle on desktop */
+    @media (min-width: 769px) {
+      .sidebar-toggle {
+        display: none;
+      }
+    }
+    /* Mobile topnav adjustments - hide header, show only hamburger */
+    @media (max-width: 768px) {
+      .topnav {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        background: transparent;
+        border-bottom: none;
+        z-index: 100;
+        pointer-events: none;
+      }
+      .topnav-inner {
+        gap: 8px;
+        padding: 12px 16px;
+        justify-content: flex-start;
+      }
+      .topnav .logo {
+        display: none;
+      }
+      .sidebar-toggle {
+        pointer-events: auto;
+        background: var(--surface);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        border-radius: var(--radius);
+      }
+      /* No top padding on mobile */
+      main {
+        padding-top: 0;
+      }
+    }
+    .sidebar-toggle:hover {
+      background: var(--fg-soft);
+    }
+    .sidebar-toggle span {
+      display: block;
+      width: 20px;
+      height: 2px;
+      background: var(--fg);
+      border-radius: 1px;
+      transition: all 0.25s ease;
+    }
+    .sidebar-toggle.open span:nth-child(1) {
+      transform: rotate(45deg) translate(5px, 5px);
+    }
+    .sidebar-toggle.open span:nth-child(2) {
+      opacity: 0;
+      transform: translateX(-10px);
+    }
+    .sidebar-toggle.open span:nth-child(3) {
+      transform: rotate(-45deg) translate(5px, -5px);
+    }
+    /* Sidebar overlay */
+    .sidebar-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.4);
+      z-index: 199;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+    .sidebar-overlay.open {
+      opacity: 1;
+      visibility: visible;
+    }
+    /* Left sidebar (slides from left on mobile) */
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 280px;
+      height: 100vh;
+      background: var(--surface);
+      z-index: 200;
+      transform: translateX(-100%);
+      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 4px 0 20px rgba(0, 0, 0, 0.15);
+      display: flex;
+      flex-direction: column;
+    }
+    .sidebar.open {
+      transform: translateX(0);
+    }
+    .sidebar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sidebar-header .logo {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sidebar-header .logo-icon {
+      width: 32px;
+      height: 32px;
+      background: var(--accent);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 16px;
+    }
+    .sidebar-close {
+      width: 36px;
+      height: 36px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      border-radius: var(--radius);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      color: var(--muted);
+      transition: all 0.15s ease;
+    }
+    .sidebar-close:hover {
+      background: var(--fg-soft);
+      color: var(--fg);
+    }
+    .sidebar-nav {
+      flex: 1;
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .sidebar-nav button {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      text-align: left;
+      font-size: 15px;
+      color: var(--fg);
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 14px 16px;
+      border-radius: var(--radius);
+      transition: all 0.15s ease;
+    }
+    .sidebar-nav button:hover {
+      background: var(--fg-soft);
+    }
+    .sidebar-nav button.active {
+      color: var(--accent);
+      font-weight: 600;
+      background: var(--accent-soft);
+    }
+    .sidebar-nav button .nav-icon {
+      font-size: 18px;
+      width: 24px;
+      text-align: center;
+    }
+    .sidebar-footer {
+      padding: 16px 20px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    /* ─── Mobile responsive navigation ──────────────────────────────── */
+    @media screen and (max-width: 768px) {
+      .container {
+        padding-inline: 16px;
+      }
+      .progress-container {
+        padding: 16px;
+      }
+      .card {
+        padding: 20px;
+      }
+      .hero-center h1 {
+        font-size: 28px;
+      }
+      .hero-center .lead {
+        font-size: 16px;
+      }
+    }
+
+    @media screen and (max-width: 480px) {
+      .topnav nav {
+        display: none !important;
+      }
+      .topnav .logo {
+        font-size: 14px;
+      }
+      .topnav .logo-icon {
+        width: 24px;
+        height: 24px;
+        font-size: 12px;
+      }
+      .container {
+        padding-inline: 12px;
+      }
+      .progress-container {
+        padding: 12px;
+      }
+      .card {
+        padding: 16px;
+      }
+      .card-title {
+        font-size: 18px;
+      }
+      .form-grid {
+        gap: 12px;
+      }
+    }
+
+    /* ─── buttons ───────────────────────────────────────────────────── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 11px 20px;
+      border-radius: var(--radius);
+      border: 1px solid transparent;
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: -0.005em;
+      transition: transform 0.05s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary { background: var(--accent); color: var(--surface); border-color: var(--accent); }
+    .btn-primary:hover { background: color-mix(in oklch, var(--accent) 88%, black); }
+    .btn-secondary { background: transparent; color: var(--fg); border-color: var(--border); }
+    .btn-secondary:hover { border-color: var(--fg); }
+    .btn-line { background: #00B900; color: white; }
+    .btn-line:hover { background: color-mix(in oklch, #00B900 88%, black); }
+
+    /* ─── form fields ───────────────────────────────────────────────── */
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label { font-size: 13px; color: var(--fg); font-weight: 500; }
+    .field .required::after { content: ' *'; color: var(--danger); }
+    .input, .textarea, .select {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--fg);
+      font: inherit;
+      font-size: 15px;
+    }
+    .input:focus, .textarea:focus, .select:focus {
+      outline: 2px solid var(--accent-soft);
+      border-color: var(--accent);
+    }
+    .input:disabled, .textarea:disabled, .select:disabled {
+      background: color-mix(in oklch, var(--bg) 80%, var(--muted) 20%);
+      color: var(--muted);
+      cursor: not-allowed;
+    }
+    .textarea { min-height: 96px; resize: vertical; line-height: 1.55; }
+    .checkbox-field { display: flex; gap: var(--gap-sm); align-items: flex-start; }
+    .checkbox { width: 18px; height: 18px; margin-top: 2px; }
+
+    /* ─── cards ─────────────────────────────────────────────────────── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+    }
+
+    /* ─── file upload ────────────────────────────────────────────────── */
+    .file-upload {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: var(--gap-lg);
+      text-align: center;
+      transition: border-color 0.15s ease;
+    }
+    .file-upload:hover { border-color: var(--accent); }
+    .file-upload.dragover { border-color: var(--accent); background: var(--accent-soft); }
+
+    /* ─── status indicators ─────────────────────────────────────────── */
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .status-success { background: color-mix(in oklch, var(--success) 14%, transparent); color: var(--success); }
+    .status-warn { background: color-mix(in oklch, var(--warn) 14%, transparent); color: var(--warn); }
+    .status-danger { background: color-mix(in oklch, var(--danger) 14%, transparent); color: var(--danger); }
+    .status-muted { background: color-mix(in oklch, var(--muted) 14%, transparent); color: var(--muted); }
+
+    /* ─── hero variants ─────────────────────────────────────────────── */
+    .hero { padding-block: clamp(80px, 12vw, 160px); }
+    .hero-center { text-align: center; max-width: 100%; margin-inline: auto; }
+    .hero h1 { 
+      margin-bottom: var(--gap-md); 
+      text-align: center;
+      width: 100%;
+      white-space: nowrap;
+    }
+    .hero .lead { 
+      margin-bottom: var(--gap-lg); 
+      text-align: center; 
+      width: 100%; 
+      max-width: 600px; 
+      margin-left: auto; 
+      margin-right: auto; 
+    }
+    .hero-cta { display: inline-flex; gap: var(--gap-sm); flex-wrap: wrap; }
+    .hero-center .hero-cta { justify-content: center; }
+
+    /* ─── filled field highlight ─────────────────────────────────────── */
+    .filled-field {
+      background: color-mix(in oklch, var(--accent) 8%, transparent);
+      border: 1px solid color-mix(in oklch, var(--accent) 20%, transparent);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      margin: 2px 0;
+      display: inline-block;
+      word-break: break-word;
+    }
+
+
+    /* 手機版優化 */
+    @media (max-width: 640px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .hero h1 { white-space: normal; text-align: center; }
+      .line-auth-modal { margin: 20px; width: calc(100% - 40px); }
+      .filled-field { display: block; margin: 4px 0; }
+      .progress-container {
+        position: relative;
+        top: unset;
+        margin-bottom: 24px;
+      }
+      .progress-details {
+        flex-direction: column;
+        gap: 8px;
+        align-items: stretch;
+      }
+      /* 地址欄位每行顯示一個 */
+      .address-row {
+        flex-direction: column !important;
+        gap: 8px !important;
+      }
+      .address-row select,
+      .address-row input {
+        flex: none !important;
+        width: 100% !important;
+      }
+    }
+
+    /* ─── LINE Auth Modal ─────────────────────────────────────────────── */
+    .modal-overlay {
+      position: fixed !important;
+      top: 0 !important;
+      left: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      background: rgba(0, 0, 0, 0.7) !important;
+      display: flex !important;
+      justify-content: center !important;
+      align-items: center !important;
+      z-index: 9999 !important;
+      backdrop-filter: blur(4px) !important;
+    }
+
+    .line-auth-modal {
+      background: var(--surface) !important;
+      border: 1px solid var(--border) !important;
+      border-radius: 12px !important;
+      width: 90% !important;
+      max-width: 420px !important;
+      max-height: 90vh !important;
+      overflow-y: auto !important;
+      box-shadow: 0 16px 64px rgba(0, 0, 0, 0.4) !important;
+      z-index: 10000 !important;
+      position: relative !important;
+      animation: modalSlideIn 0.3s ease-out !important;
+    }
+
+    @keyframes modalSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(-20px) scale(0.95);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .line-auth-header {
+      background: #52565e;
+      padding: 20px;
+      text-align: center;
+      border-radius: 12px 12px 0 0;
+    }
+
+    .line-app-icon {
+      width: 64px;
+      height: 64px;
+      background: #00c300;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto;
+      box-shadow: 0 2px 8px rgba(0, 195, 0, 0.3);
+    }
+
+    .line-auth-content {
+      padding: 24px;
+    }
+
+    .line-auth-content h2 {
+      font-size: 18px;
+      font-weight: 600;
+      margin: 0 0 8px 0;
+      color: var(--fg);
+    }
+
+    .line-provider {
+      color: var(--muted);
+      font-size: 14px;
+      margin: 0 0 16px 0;
+    }
+
+    .line-description {
+      color: var(--muted);
+      font-size: 14px;
+      margin: 0 0 20px 0;
+      line-height: 1.5;
+    }
+
+    .line-region {
+      margin: 20px 0;
+      font-size: 14px;
+      color: var(--fg);
+    }
+
+    .line-bot-section {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 20px 0;
+      padding: 16px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .bot-icon {
+      width: 36px;
+      height: 36px;
+      background: var(--border);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .bot-name {
+      flex: 1;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--fg);
+    }
+
+    .add-friend-section {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      color: var(--fg);
+      font-weight: 500;
+    }
+
+    .toggle-switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+    }
+
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: #ccc;
+      transition: 0.2s;
+      border-radius: 24px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: 0.2s;
+      border-radius: 50%;
+    }
+
+    input:checked + .slider {
+      background-color: #00c300;
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(20px);
+    }
+
+    .friend-notice {
+      color: var(--muted);
+      font-size: 12px;
+      margin: 16px 0;
+      line-height: 1.5;
+      padding: 12px;
+      background: color-mix(in oklch, var(--warn) 8%, transparent);
+      border-radius: 6px;
+      border-left: 3px solid var(--warn);
+    }
+
+    .permissions-section h3 {
+      font-size: 16px;
+      font-weight: 600;
+      margin: 24px 0 16px 0;
+      color: var(--fg);
+    }
+
+    .permission-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 16px 0;
+      font-size: 14px;
+      color: var(--fg);
+      padding: 8px 0;
+    }
+
+    .line-auth-actions {
+      padding: 16px 24px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .line-allow-btn {
+      background: #00c300;
+      color: white;
+      border: none;
+      padding: 14px 28px;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      width: 100%;
+    }
+
+    .line-allow-btn:hover {
+      background: #00b300;
+      transform: translateY(-1px);
+    }
+
+    .line-cancel-btn {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      width: 100%;
+    }
+
+    .line-cancel-btn:hover {
+      color: var(--fg);
+      border-color: var(--fg);
+    }
+  </style>
+<style data-od-tweaks-bridge-style="">
+[data-od-tweaks-hidden] .tw-panel {
+  transform: translateX(calc(100% + 32px)) !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+.tw-restore { display: none !important; }
+</style><script data-od-tweaks-bridge="">(function(){
+  // Synchronously hide BEFORE the artifact body parses so the panel never
+  // flashes on initial paint. The host removes the attribute via postMessage
+  // once it knows the desired state.
+  document.documentElement.setAttribute('data-od-tweaks-hidden', '');
+
+  var suppressEcho = false;
+  var observer = null;
+
+  function panelEl(){ return document.querySelector('.tw-panel'); }
+
+  function applyClassesToPanel(visible){
+    var panel = panelEl();
+    if (panel) panel.classList.toggle('tw-hidden', !visible);
+  }
+
+  function setPanelVisible(visible){
+    suppressEcho = true;
+    document.documentElement.toggleAttribute('data-od-tweaks-hidden', !visible);
+    applyClassesToPanel(visible);
+    // Clear flag after the MutationObserver has had a chance to fire for this
+    // change so we don't echo our own host-driven toggles back to the host.
+    Promise.resolve().then(function(){ suppressEcho = false; });
+  }
+
+  function postState(){
+    var panel = panelEl();
+    if (!panel) return;
+    try {
+      parent.postMessage({
+        type: 'od:tweaks-panel-state',
+        visible: !panel.classList.contains('tw-hidden'),
+      }, '*');
+    } catch (e) {}
+  }
+
+  function postAvailability(){
+    try {
+      parent.postMessage({
+        type: 'od:tweaks-available',
+        available: !!panelEl(),
+      }, '*');
+    } catch (e) {}
+  }
+
+  function attachObserver(){
+    var panel = panelEl();
+    if (!panel || observer) return;
+    observer = new MutationObserver(function(){
+      if (suppressEcho) return;
+      postState();
+    });
+    observer.observe(panel, { attributes: true, attributeFilter: ['class'] });
+  }
+
+  function onReady(){
+    // Capture the panel authored visibility BEFORE we apply the host hidden
+    // attribute. The bridge sets data-od-tweaks-hidden synchronously in head
+    // (before the body parses), so on entry to onReady the attribute is
+    // always present even though the artifact may have authored the panel
+    // as default-visible. Reading the panel class first is the only place
+    // we can still observe the author intent. Then drive the attribute,
+    // classes, and posted state from that captured value so a default
+    // visible tw-panel reports visible:true and the toolbar toggle starts
+    // ON. Issue surfaced in PR #1643 review.
+    var panel = panelEl();
+    var initialVisible = !!panel && !panel.classList.contains('tw-hidden');
+    document.documentElement.toggleAttribute('data-od-tweaks-hidden', !initialVisible);
+    applyClassesToPanel(initialVisible);
+    attachObserver();
+    postAvailability();
+    // Post the captured initial visibility so the toolbar toggle reflects
+    // the default state on mount. Without this the toggle reads OFF while
+    // a default-visible tw-panel artifact clearly shows its panel and the
+    // user would have to click toggle-on then toggle-off to actually hide.
+    postState();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', onReady);
+  } else {
+    onReady();
+  }
+
+  window.addEventListener('message', function(ev){
+    if (!ev.data || ev.data.type !== 'od:tweaks-panel-visible') return;
+    setPanelVisible(!!ev.data.visible);
+  });
+})();</script></head>
+<body>
+  <div id="app" data-od-id="path-0">
+    <!-- Sidebar overlay -->
+    <div class="sidebar-overlay" :class="{ open: sidebarOpen }" @click="sidebarOpen = false" data-od-id="path-0-0"></div>
+
+    <!-- Left sidebar -->
+    <aside class="sidebar" :class="{ open: sidebarOpen }" data-od-id="path-0-1">
+      <div class="sidebar-header" data-od-id="path-0-1-0">
+        <span class="logo">
+          <span class="logo-icon">📋</span>
+          報名系統
+        </span>
+        <button class="sidebar-close" @click="sidebarOpen = false" data-od-id="path-0-1-0-1">✕</button>
+      </div>
+      <nav class="sidebar-nav" data-od-id="path-0-1-1">
+        <button @click="currentPage = 'login'; sidebarOpen = false" :class="{ active: currentPage === 'login' }" data-od-id="path-0-1-1-0">
+          <span class="nav-icon">🏠</span>
+          登錄
+        </button>
+        <button @click="currentPage = 'register'; sidebarOpen = false" :class="{ active: currentPage === 'register' }" data-od-id="path-0-1-1-1">
+          <span class="nav-icon">📝</span>
+          報名
+        </button>
+        <button @click="currentPage = 'query'; sidebarOpen = false" :class="{ active: currentPage === 'query' }" data-od-id="path-0-1-1-2">
+          <span class="nav-icon">🔍</span>
+          查詢
+        </button>
+      </nav>
+      <div class="sidebar-footer" data-od-id="path-0-1-2">
+        © 2024 租賃管理人員訓練系統
+      </div>
+    </aside>
+
+    <header class="topnav" data-od-id="path-0-0">
+      <div class="container topnav-inner" data-od-id="path-0-2-0">
+        <!-- Sidebar toggle (visible on mobile) -->
+        <button class="sidebar-toggle" :class="{ open: sidebarOpen }" @click="sidebarOpen = !sidebarOpen" data-od-id="path-0-2-0-0">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+        <span class="logo">
+          <span class="logo-icon">📋</span>
+          租賃管理人員報名系統
+        </span>
+        <!-- Desktop nav -->
+        <nav data-od-id="path-0-2-0-2">
+          <button @click="currentPage = 'login'" :class="{ active: currentPage === 'login' }" data-od-id="path-0-2-0-2-0">登錄</button>
+          <button @click="currentPage = 'register'" :class="{ active: currentPage === 'register' }" data-od-id="path-0-2-0-2-1">報名</button>
+          <button @click="currentPage = 'query'" :class="{ active: currentPage === 'query' }" data-od-id="path-0-2-0-2-2">查詢</button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Login Page -->
+    <main v-if="currentPage === 'login'" data-od-id="path-0-3">
+      <section class="section hero" data-od-id="login-hero">
+        <div class="container hero-center" data-od-id="path-0-3-0-0">
+          <p class="eyebrow">租賃管理培訓</p>
+          <h1 data-od-id="path-0-3-0-0-1">專業租賃管理人員培訓課程</h1>
+          <p class="lead">提升您的專業技能，成為合格的租賃管理專家</p>
+          <div class="hero-cta">
+            <button class="btn btn-line" @click="lineLogin" data-od-id="path-0-3-0-0-3-0">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.627-.63h2.386c.349 0 .63.285.63.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.627-.63.349 0 .631.285.631.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"></path>
+              </svg>
+              Line 登錄
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Registration Page -->
+    <main v-if="currentPage === 'register'" data-od-id="path-0-4">
+      <section class="section" data-od-id="registration">
+        <div class="container" data-od-id="path-0-4-0-0">
+          <div style="max-width: 800px; margin: 0 auto;">
+            <h1 data-od-id="path-0-4-0-0-0-0">培訓課程報名申請</h1>
+            <p class="lead">請完整填寫以下資訊以完成報名申請</p>
+            <div style="background: color-mix(in oklch, var(--success), transparent 90%); border: 1px solid color-mix(in oklch, var(--success), transparent 70%); border-radius: 6px; padding: 12px; margin-bottom: 20px; font-size: 14px;">
+              💾 <strong>自動儲存提示：</strong>您填寫的資料會自動儲存到瀏覽器中，重新整理頁面後會自動恢復內容，無需擔心資料遺失。
+            </div>
+
+            <!-- 填寫進度條 -->
+            <div class="progress-container">
+              <div class="progress-header">
+                <span class="progress-title">📊 填寫進度</span>
+                <span class="progress-percentage">{{ formProgress }}%</span>
+              </div>
+              <div class="progress-bar">
+                <div class="progress-fill" :style="{ width: formProgress + '%' }"></div>
+              </div>
+              <div class="progress-details">
+                <span>已完成 {{ Math.round((filledFieldsCount / totalRequiredFields) * 100) }}%</span>
+              </div>
+            </div>
+
+            <form @submit.prevent="submitRegistration" class="stack" style="gap: 32px; margin-top: 40px;">
+              
+              <!-- Course Selection -->
+              <div class="card">
+                <h3 style="margin-bottom: 20px;" data-od-id="path-0-4-0-0-0-4-0-0">課程資訊</h3>
+                <div class="form-grid">
+                  <div class="field">
+                    <label class="required">課程類型</label>
+                    <select v-model="form.courseType" @change="resetCourseSelection" class="select" required="">
+                      <option value="">請選擇課程類型</option>
+                      <option value="retrain">複訓班</option>
+                      <option value="initial">初訓班</option>
+                    </select>
+                  </div>
+                  <div class="field" v-if="form.courseType">
+                    <label class="required">選擇班次</label>
+                    <select v-model="form.courseClass" @change="updateCourseDetails" class="select" required="">
+                      <option value="">請選擇班次</option>
+                      <template v-if="form.courseType === 'retrain'">
+                        <option value="retrain-july">複訓7月班</option>
+                      </template>
+                      <template v-if="form.courseType === 'initial'">
+                        <option value="initial-june2">初訓6月2班</option>
+                        <option value="initial-june3">初訓6月3班</option>
+                        <option value="initial-july-weekend">初訓7月假日班</option>
+                        <option value="initial-july1">初訓7月1班</option>
+                        <option value="initial-july2">初訓7月2班</option>
+                        <option value="initial-july3">初訓7月3班</option>
+                      </template>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- 課程詳細資訊展示 -->
+                <div v-if="courseDetails" class="card" style="background: color-mix(in oklch, var(--accent) 5%, transparent); border: 1px solid color-mix(in oklch, var(--accent) 20%, transparent); margin-top: 20px;">
+                  <h4 style="color: var(--accent); margin-bottom: 16px;" data-od-id="path-0-4-0-0-0-4-0-2-0">📚 課程詳細資訊</h4>
+                  <div class="form-grid">
+                    <div class="field">
+                      <label>教室地點</label>
+                      <div class="filled-field" style="font-weight: 500;">{{ courseDetails.location }}</div>
+                    </div>
+                    <div class="field">
+                      <label>上課日期</label>
+                      <div class="filled-field" style="font-weight: 500;">{{ courseDetails.dates }}</div>
+                    </div>
+                    <div class="field">
+                      <label>上課時間</label>
+                      <div class="filled-field" style="font-weight: 500;">{{ courseDetails.time }}</div>
+                    </div>
+                    <div class="field">
+                      <label>測驗日期</label>
+                      <div class="filled-field" style="font-weight: 500;">{{ courseDetails.examDate }}</div>
+                    </div>
+                    <div class="field" style="grid-column: 1 / -1;">
+                      <label>測驗時間</label>
+                      <div class="filled-field" style="font-weight: 500;">{{ courseDetails.examTime }}</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label class="required">參加訓練學員職業別</label>
+                  <select v-model="form.occupation" class="select" required="">
+                    <option value="">請選擇</option>
+                    <option value="real-estate-agent">01.不動產仲介營業員</option>
+                    <option value="rental-management">02.包租代管從業人員</option>
+                    <option value="real-estate-broker">03.不動產經紀人</option>
+                    <option value="security-property">04.保全物業管理人員(含社區經理、總幹事)</option>
+                    <option value="asset-management">05.資產管理公司</option>
+                    <option value="interior-design">06.室內設計公司、裝潢公司</option>
+                    <option value="land-administrator">07.地政士</option>
+                    <option value="construction-company">08.建設公司人員</option>
+                    <option value="sales-agent">09.代銷人員</option>
+                    <option value="general-public">10.一般民眾</option>
+                  </select>
+                </div>
+
+                <div class="field">
+                  <label class="required">參加訓練原因</label>
+                  <select v-model="form.trainingReason" class="select" required="">
+                    <option value="">請選擇</option>
+                    <option value="取得證明/證書">取得證明/證書</option>
+                    <option value="主題吸引">主題吸引</option>
+                    <option value="轉職">轉職</option>
+                    <option value="職務/升遷需求">職務/升遷需求</option>
+                    <option value="公司安排">公司安排</option>
+                    <option value="轉換跑道">轉換跑道</option>
+                    <option value="other">其他</option>
+                  </select>
+                  <input v-if="form.trainingReason === 'other'" v-model="form.trainingReasonOther" type="text" class="input" placeholder="請說明其他原因" style="margin-top: 8px;" required="">
+                </div>
+                <div class="field">
+                  <label class="required">上課前對於訓練內容的了解</label>
+                  <select v-model="form.priorKnowledge" class="select" required="">
+                    <option value="">請選擇</option>
+                    <option value="mostly-understand">大部分了解</option>
+                    <option value="mostly-not-understand">大部分不了解</option>
+                    <option value="fully-understand">都了解</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label class="required">請問您是從哪裡得到此課程報名資訊</label>
+                  <select v-model="form.infoSource" class="select">
+                    <option value="">請選擇</option>
+                    <option value="website">官方網站</option>
+                    <option value="social-media">社群媒體</option>
+                    <option value="friend">朋友推薦</option>
+                    <option value="company">公司通知</option>
+                    <option value="other">其他</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Personal Information -->
+              <div class="card">
+                <h3 style="margin-bottom: 20px;" data-od-id="path-0-4-0-0-0-4-1-0">個人基本資料</h3>
+                <div class="form-grid">
+                  <div class="field">
+                    <label class="required">姓名</label>
+                    <input v-model="form.name" type="text" class="input" required="">
+                  </div>
+                  <div class="field">
+                    <label class="required">英文護照名</label>
+                    <input v-model="form.englishName" type="text" class="input">
+                  </div>
+                  <div class="field">
+                    <label class="required">性別</label>
+                    <select v-model="form.gender" class="select" required="">
+                      <option value="">請選擇</option>
+                      <option value="male">男</option>
+                      <option value="female">女</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label class="required">身份證字號</label>
+                    <input v-model="form.idNumber" type="text" class="input" pattern="[A-Z][12][0-9]{8}" required="">
+                  </div>
+                  <div class="field">
+                    <label class="required">學歷</label>
+                    <select v-model="form.education" class="select" required="">
+                      <option value="">請選擇</option>
+                      <option value="college">專科</option>
+                      <option value="high-school">高中</option>
+                      <option value="vocational">高職</option>
+                      <option value="bachelor">大學</option>
+                      <option value="master">碩士</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label class="required">出生年月日 (民國)</label>
+                    <div style="display: flex; gap: 8px; align-items: center;">
+                      <select v-model="form.birthYear" class="select" style="flex: 1;" required="">
+                        <option value="">年</option>
+                        <option v-for="year in birthYearOptions" :key="year" :value="year">{{ year }}</option>
+                      </select>
+                      <span>年</span>
+                      <select v-model="form.birthMonth" class="select" style="flex: 1;" required="">
+                        <option value="">月</option>
+                        <option v-for="month in 12" :key="month" :value="month">{{ month }}</option>
+                      </select>
+                      <span>月</span>
+                      <select v-model="form.birthDay" class="select" style="flex: 1;" required="">
+                        <option value="">日</option>
+                        <option v-for="day in birthDayOptions" :key="day" :value="day">{{ day }}</option>
+                      </select>
+                      <span>日</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Work Information -->
+              <div class="card">
+                <h3 style="margin-bottom: 20px;" data-od-id="path-0-4-0-0-0-4-2-0">工作資訊</h3>
+                <div class="form-grid">
+                  <div class="field">
+                    <label class="required">服務單位</label>
+                    <input v-model="form.company" type="text" class="input" required="">
+                  </div>
+                  <div class="field">
+                    <label class="required">職稱</label>
+                    <input v-model="form.jobTitle" type="text" class="input" required="">
+                  </div>
+                </div>
+              </div>
+
+              <!-- Contact Information -->
+              <div class="card">
+                <h3 style="margin-bottom: 20px;" data-od-id="path-0-4-0-0-0-4-3-0">聯絡資訊</h3>
+                <div class="field">
+                  <label class="required">戶籍地址 (鄰/里要填)</label>
+                  <div class="address-row" style="display: flex; gap: 12px;">
+                    <select v-model="form.registeredAddressCity" class="select" style="flex: 0 0 120px;">
+                      <option value="">選擇縣市</option>
+                      <option value="台北市">台北市</option>
+                      <option value="新北市">新北市</option>
+                      <option value="桃園市">桃園市</option>
+                      <option value="台中市">台中市</option>
+                      <option value="台南市">台南市</option>
+                      <option value="高雄市">高雄市</option>
+                      <option value="基隆市">基隆市</option>
+                      <option value="新竹市">新竹市</option>
+                      <option value="新竹縣">新竹縣</option>
+                      <option value="苗栗縣">苗栗縣</option>
+                      <option value="彰化縣">彰化縣</option>
+                      <option value="南投縣">南投縣</option>
+                      <option value="雲林縣">雲林縣</option>
+                      <option value="嘉義市">嘉義市</option>
+                      <option value="嘉義縣">嘉義縣</option>
+                      <option value="屏東縣">屏東縣</option>
+                      <option value="宜蘭縣">宜蘭縣</option>
+                      <option value="花蓮縣">花蓮縣</option>
+                      <option value="台東縣">台東縣</option>
+                      <option value="澎湖縣">澎湖縣</option>
+                      <option value="金門縣">金門縣</option>
+                      <option value="連江縣">連江縣</option>
+                    </select>
+                    <select v-model="form.registeredAddressDistrict" class="select" style="flex: 0 0 120px;">
+                      <option value="">選擇區域</option>
+                    </select>
+                    <input v-model="form.registeredAddressDetail" type="text" class="input" style="flex: 1;" placeholder="詳細地址 + 里鄰，例：信義路四段1號5樓之1，大安里13鄰">
+                  </div>
+                </div>
+                <div class="field">
+                  <label class="required" style="display: flex; align-items: center; gap: 12px;">
+                    通訊地址
+                    <label style="display: flex; align-items: center; gap: 6px; font-weight: 400; font-size: 14px; cursor: pointer;">
+                      <input type="checkbox" v-model="form.sameAsRegistered" @change="copyRegisteredAddress" style="width: 16px; height: 16px; cursor: pointer;">
+                      同戶籍地址
+                    </label>
+                  </label>
+                  <div class="address-row" style="display: flex; gap: 12px;">
+                    <select v-model="form.mailingAddressCity" class="select" style="flex: 0 0 120px;" :disabled="form.sameAsRegistered">
+                      <option value="">選擇縣市</option>
+                      <option value="台北市">台北市</option>
+                      <option value="新北市">新北市</option>
+                      <option value="桃園市">桃園市</option>
+                      <option value="台中市">台中市</option>
+                      <option value="台南市">台南市</option>
+                      <option value="高雄市">高雄市</option>
+                      <option value="基隆市">基隆市</option>
+                      <option value="新竹市">新竹市</option>
+                      <option value="新竹縣">新竹縣</option>
+                      <option value="苗栗縣">苗栗縣</option>
+                      <option value="彰化縣">彰化縣</option>
+                      <option value="南投縣">南投縣</option>
+                      <option value="雲林縣">雲林縣</option>
+                      <option value="嘉義市">嘉義市</option>
+                      <option value="嘉義縣">嘉義縣</option>
+                      <option value="屏東縣">屏東縣</option>
+                      <option value="宜蘭縣">宜蘭縣</option>
+                      <option value="花蓮縣">花蓮縣</option>
+                      <option value="台東縣">台東縣</option>
+                      <option value="澎湖縣">澎湖縣</option>
+                      <option value="金門縣">金門縣</option>
+                      <option value="連江縣">連江縣</option>
+                    </select>
+                    <select v-model="form.mailingAddressDistrict" class="select" style="flex: 0 0 120px;" :disabled="form.sameAsRegistered">
+                      <option value="">選擇區域</option>
+                    </select>
+                    <input v-model="form.mailingAddressDetail" type="text" class="input" style="flex: 1;" placeholder="詳細地址" :disabled="form.sameAsRegistered">
+                  </div>
+                </div>
+                <div class="form-grid">
+                  <div class="field">
+                    <label class="required">公司電話</label>
+                    <input v-model="form.companyPhone" type="tel" class="input">
+                  </div>
+                  <div class="field">
+                    <label class="required">住家電話</label>
+                    <input v-model="form.homePhone" type="tel" class="input">
+                  </div>
+                  <div class="field">
+                    <label class="required">手機</label>
+                    <input v-model="form.mobile" type="tel" class="input" required="">
+                  </div>
+                  <div class="field">
+                    <label class="required">電子信箱</label>
+                    <input v-model="form.email" type="email" class="input" required="">
+                  </div>
+                </div>
+              </div>
+
+
+              <!-- File Upload Section -->
+              <div class="card">
+                <h3 style="margin-bottom: 20px;" data-od-id="path-0-4-0-0-0-4-4-0">文件上傳</h3>
+                <div class="stack" style="gap: 24px;">
+                  
+                  <div class="field">
+                    <label class="required">身份證正反面</label>
+                    <div class="file-upload" @click="triggerFileUpload('idCard')" @dragover.prevent="" @drop="handleFileDrop($event, 'idCard')">
+                      <div v-if="!uploadedFiles.idCard">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin: 0 auto 8px;">
+                          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                          <polyline points="14,2 14,8 20,8"></polyline>
+                        </svg>
+                        <p>點擊上傳或拖拉檔案至此</p>
+                        <p class="meta">支援 JPG、PNG、PDF 格式</p>
+                      </div>
+                      <div v-else="" class="status status-success">
+                        ✓ {{ uploadedFiles.idCard.name }}
+                      </div>
+                    </div>
+                    <div v-if="aiResults.idCard" class="status" :class="aiResults.idCard.status">
+                      {{ aiResults.idCard.message }}
+                    </div>
+                  </div>
+
+                  <div class="field">
+                    <label class="required">畢業證書</label>
+                    <div class="file-upload" @click="triggerFileUpload('diploma')" @dragover.prevent="" @drop="handleFileDrop($event, 'diploma')">
+                      <div v-if="!uploadedFiles.diploma">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin: 0 auto 8px;">
+                          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                          <polyline points="14,2 14,8 20,8"></polyline>
+                        </svg>
+                        <p>點擊上傳或拖拉檔案至此</p>
+                        <p class="meta">AI 將判斷學歷及需要補交的文件</p>
+                      </div>
+                      <div v-else="" class="status status-success">
+                        ✓ {{ uploadedFiles.diploma.name }}
+                      </div>
+                    </div>
+                    <div v-if="aiResults.diploma" class="status" :class="aiResults.diploma.status">
+                      {{ aiResults.diploma.message }}
+                    </div>
+                  </div>
+
+                  <div class="field">
+                    <label>相關證照 (選填)</label>
+                    <div class="file-upload" @click="triggerFileUpload('certificates')" @dragover.prevent="" @drop="handleFileDrop($event, 'certificates')">
+                      <div v-if="!uploadedFiles.certificates">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin: 0 auto 8px;">
+                          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                          <polyline points="14,2 14,8 20,8"></polyline>
+                        </svg>
+                        <p>點擊上傳或拖拉檔案至此</p>
+                        <p class="meta">AI 將判斷可折抵課程時數/金額</p>
+                      </div>
+                      <div v-else="" class="status status-success">
+                        ✓ {{ uploadedFiles.certificates.name }}
+                      </div>
+                    </div>
+                    <div v-if="aiResults.certificates" class="status" :class="aiResults.certificates.status">
+                      {{ aiResults.certificates.message }}
+                    </div>
+                  </div>
+
+                  <div class="field">
+                    <label>戶籍謄本或戶口名簿 (選填，僅改名者需要)</label>
+                    <div class="file-upload" @click="triggerFileUpload('household')" @dragover.prevent="" @drop="handleFileDrop($event, 'household')">
+                      <div v-if="!uploadedFiles.household">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin: 0 auto 8px;">
+                          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                          <polyline points="14,2 14,8 20,8"></polyline>
+                        </svg>
+                        <p>點擊上傳或拖拉檔案至此</p>
+                        <p class="meta">僅改名者需要上傳</p>
+                      </div>
+                      <div v-else="" class="status status-success">
+                        ✓ {{ uploadedFiles.household.name }}
+                      </div>
+                    </div>
+                    <div v-if="aiResults.household" class="status" :class="aiResults.household.status">
+                      {{ aiResults.household.message }}
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+
+              <!-- 報名資訊 -->
+              <div class="card">
+                <h3 style="margin-bottom: 20px;" data-od-id="path-0-4-0-0-0-4-5-0">報名資訊</h3>
+                <div class="form-grid">
+                  <div class="field">
+                    <label>報名費用</label>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                      <span class="meta">TWD </span>
+                      <input v-model="calculatedFee" type="text" class="input num" readonly="" style="background: var(--bg); font-weight: 600;">
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Agreement Section -->
+              <div class="card">
+                <h3 style="margin-bottom: 20px;" data-od-id="path-0-4-0-0-0-4-6-0">相關事宜同意</h3>
+                <div class="stack" style="gap: 16px;">
+                  <div class="checkbox-field">
+                    <input type="checkbox" v-model="agreements.privacy" class="checkbox" required="">
+                    <label>我已詳細閱讀並同意個人資料保護法相關規定，同意提供個人資料供本課程使用</label>
+                  </div>
+                  <div class="checkbox-field">
+                    <input type="checkbox" v-model="agreements.terms" class="checkbox" required="">
+                    <label>我已詳細閱讀並同意課程相關規定，包含退費規定、請假規定等</label>
+                  </div>
+                  <div class="checkbox-field">
+                    <input type="checkbox" v-model="agreements.contact" class="checkbox">
+                    <label>同意接收相關課程資訊通知</label>
+                  </div>
+                </div>
+              </div>
+
+              <div style="text-align: center;">
+                <button type="submit" class="btn btn-primary" :disabled="!canSubmit" data-od-id="path-0-4-0-0-0-4-7-0">提交報名申請</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- LINE Login Authorization Modal -->
+    <div v-if="showLineModal" class="modal-overlay" @click.self="cancelLineAuth" data-od-id="path-0-5">
+      <div class="line-auth-modal" @click.stop="">
+        <div class="line-auth-header">
+          <div class="line-app-icon">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="white">
+              <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.627-.63h2.386c.349 0 .63.285.63.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.627-.63.349 0 .631.285.631.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"></path>
+            </svg>
+          </div>
+        </div>
+        <div class="line-auth-content">
+          <h2 data-od-id="path-0-5-0-1-0">租賃管理報名應用程式</h2>
+          <p class="line-provider">提供者：租賃管理培訓中心</p>
+          <p class="line-description">這是一個啟用了 LINE 登錄的租賃管理報名應用程式。</p>
+          
+          <div class="line-region">
+            <strong>國家或地區：</strong> 台灣
+          </div>
+          
+          <div class="line-bot-section">
+            <div class="bot-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="#666">
+                <circle cx="8" cy="8" r="1"></circle>
+                <circle cx="12" cy="8" r="1"></circle>
+                <circle cx="16" cy="8" r="1"></circle>
+              </svg>
+            </div>
+            <span class="bot-name">租賃管理官方助手</span>
+            
+            <div class="add-friend-section">
+              <span>加為好友</span>
+              <label class="toggle-switch">
+                <input type="checkbox" v-model="addAsFriend">
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+          
+          <p class="friend-notice">
+            若不加此官方帳號為好友，您可能會錯過獨家資訊。
+          </p>
+          
+          <div class="permissions-section">
+            <h3 data-od-id="path-0-5-0-1-6-0">授予此服務以下權限</h3>
+            
+            <div class="permission-item">
+              <span>主要個人檔案資訊（必要）</span>
+              <label class="toggle-switch">
+                <input type="checkbox" checked="" disabled="">
+                <span class="slider"></span>
+              </label>
+            </div>
+            
+            <div class="permission-item">
+              <span>您的內部識別碼（必要）</span>
+              <label class="toggle-switch">
+                <input type="checkbox" checked="" disabled="">
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+        
+        <div class="line-auth-actions">
+          <button class="line-allow-btn" @click="allowLineAuth" data-od-id="path-0-5-0-2-0">允許</button>
+          <button class="line-cancel-btn" @click="cancelLineAuth" data-od-id="path-0-5-0-2-1">取消</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Query Page -->
+    <main v-if="currentPage === 'query'" data-od-id="path-0-6">
+      <section class="section" data-od-id="query">
+        <div class="container" data-od-id="path-0-6-0-0">
+          <div style="max-width: 900px; margin: 0 auto;">
+            <h1 data-od-id="path-0-6-0-0-0-0">報名查詢</h1>
+            <p class="lead">查詢您的報名記錄和審核結果</p>
+
+            <!-- 篩選條件 -->
+            <div v-if="!queryResult" class="card" style="margin-top: 24px;">
+              <h3 style="margin-bottom: 16px;" data-od-id="path-0-6-0-0-0-2-0">篩選條件</h3>
+              <div style="display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end;">
+                <div class="field" style="flex: 1; min-width: 200px;">
+                  <label>報名狀態</label>
+                  <select v-model="queryFilter.status">
+                    <option value="">全部狀態</option>
+                    <option value="pending">待審核</option>
+                    <option value="approved">已通過</option>
+                    <option value="rejected">未通過</option>
+                    <option value="draft">草稿</option>
+                  </select>
+                </div>
+                <div class="field" style="flex: 1; min-width: 200px;">
+                  <label>課程類型</label>
+                  <select v-model="queryFilter.courseType">
+                    <option value="">全部課程</option>
+                    <option value="rental">租賃管理人員專業培訓</option>
+                    <option value="property">不動產營業員培訓</option>
+                    <option value="agent">不動產經紀人培訓</option>
+                  </select>
+                </div>
+                <button @click="applyFilter" class="btn btn-primary" style="height: 42px;" data-od-id="path-0-6-0-0-0-2-1-2">
+                  套用篩選
+                </button>
+              </div>
+            </div>
+
+            <!-- 報名列表 -->
+            <div v-if="!queryResult" class="stack" style="gap: 16px; margin-top: 24px;">
+              <div v-if="filteredRegistrations.length === 0" class="card" style="text-align: center; padding: 48px 24px;">
+                <p style="color: var(--muted);">目前沒有符合條件的報名記錄</p>
+              </div>
+
+              <div v-for="(reg, index) in filteredRegistrations" :key="reg.id" class="card" style="cursor: pointer; transition: all 0.2s;" @click="viewRegistrationDetail(reg)" @mouseenter="$event.currentTarget.style.borderColor = 'var(--accent)'; $event.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.08)'" @mouseleave="$event.currentTarget.style.borderColor = 'var(--border)'; $event.currentTarget.style.boxShadow = 'none'">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;">
+                  <div style="flex: 1;">
+                    <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 8px;">
+                      <span style="font-weight: 600; font-size: 16px;">{{ reg.courseName }}</span>
+                      <span class="status" :class="reg.statusClass">{{ reg.statusText }}</span>
+                    </div>
+                    <div style="display: flex; gap: 24px; flex-wrap: wrap; font-size: 14px; color: var(--muted);">
+                      <span>📋 報名編號：{{ reg.id }}</span>
+                      <span>📅 報名日期：{{ reg.submitDate }}</span>
+                      <span>👤 {{ reg.name }}</span>
+                    </div>
+                  </div>
+                  <div style="color: var(--muted); font-size: 20px;">→</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 返回列表按鈕 -->
+            <div v-if="queryResult" style="margin-bottom: 24px;">
+              <button @click="backToList" class="btn" style="display: inline-flex; align-items: center; gap: 8px;" data-od-id="path-0-6-0-0-0-4-0">
+                ← 返回列表
+              </button>
+            </div>
+
+            <!-- 查詢結果 - 卡片式排版 -->
+            <div v-if="queryResult" class="stack" style="gap: 24px;">
+              <h2 style="color: var(--fg); margin-bottom: 16px;" data-od-id="path-0-6-0-0-0-5-0">📋 報名詳情</h2>
+              
+              <!-- 基本資訊 -->
+              <div class="card">
+                <h3 style="color: var(--accent); margin-bottom: 20px; border-bottom: 2px solid var(--accent); padding-bottom: 8px;" data-od-id="path-0-6-0-0-0-5-1-0">📋 基本資訊</h3>
+                <div class="form-grid">
+                  <div class="filled-field"><strong>報名編號：</strong>{{ queryResult.registrationId }}</div>
+                  <div class="filled-field"><strong>報名狀態：</strong><span class="status" :class="queryResult.statusClass">{{ queryResult.status }}</span></div>
+                  <div class="filled-field"><strong>審核狀態：</strong><span class="status" :class="queryResult.auditStatusClass">{{ queryResult.auditStatus }}</span></div>
+                  <div class="filled-field"><strong>提交時間：</strong>{{ queryResult.submittedAt }}</div>
+                  <div class="filled-field"><strong>審核時間：</strong>{{ queryResult.reviewedAt }}</div>
+                </div>
+              </div>
+
+              <!-- 個人資料 -->
+              <div class="card">
+                <h3 style="color: #17a34a; margin-bottom: 20px; border-bottom: 2px solid #17a34a; padding-bottom: 8px;" data-od-id="path-0-6-0-0-0-5-2-0">👤 個人資料</h3>
+                <div class="form-grid">
+                  <div class="filled-field"><strong>姓名：</strong>{{ queryResult.name }}</div>
+                  <div v-if="queryResult.englishName" class="filled-field"><strong>英文護照名：</strong>{{ queryResult.englishName }}</div>
+                  <div v-else=""><strong>英文護照名：</strong><span class="meta">未填寫</span></div>
+                  <div class="filled-field"><strong>性別：</strong>{{ queryResult.gender }}</div>
+                  <div class="filled-field"><strong>身份證字號：</strong>{{ queryResult.idNumber }}</div>
+                  <div class="filled-field"><strong>學歷：</strong>{{ queryResult.education }}</div>
+                  <div class="filled-field"><strong>出生年月日：</strong>民國 {{ queryResult.birthYear }} 年 {{ queryResult.birthMonth }} 月 {{ queryResult.birthDay }} 日</div>
+                </div>
+              </div>
+
+              <!-- 工作資訊 -->
+              <div class="card">
+                <h3 style="color: #eab308; margin-bottom: 20px; border-bottom: 2px solid #eab308; padding-bottom: 8px;" data-od-id="path-0-6-0-0-0-5-3-0">💼 工作資訊</h3>
+                <div class="form-grid">
+                  <div class="filled-field"><strong>服務單位：</strong>{{ queryResult.company }}</div>
+                  <div class="filled-field"><strong>職稱：</strong>{{ queryResult.jobTitle }}</div>
+                  <div class="filled-field"><strong>職業別：</strong>{{ queryResult.occupation }}</div>
+                </div>
+              </div>
+
+              <!-- 聯絡資訊 -->
+              <div class="card">
+                <h3 style="color: #dc2626; margin-bottom: 20px; border-bottom: 2px solid #dc2626; padding-bottom: 8px;" data-od-id="path-0-6-0-0-0-5-4-0">📞 聯絡資訊</h3>
+                <div class="form-grid">
+                  <div v-if="queryResult.registeredAddress" class="filled-field"><strong>戶籍地址：</strong>{{ queryResult.registeredAddress }}</div>
+                  <div v-else=""><strong>戶籍地址：</strong><span class="meta">未填寫</span></div>
+                  <div class="filled-field"><strong>通訊地址：</strong>{{ queryResult.mailingAddress }}</div>
+                  <div v-if="queryResult.companyPhone" class="filled-field"><strong>公司電話：</strong>{{ queryResult.companyPhone }}</div>
+                  <div v-else=""><strong>公司電話：</strong><span class="meta">未填寫</span></div>
+                  <div v-if="queryResult.homePhone" class="filled-field"><strong>住家電話：</strong>{{ queryResult.homePhone }}</div>
+                  <div v-else=""><strong>住家電話：</strong><span class="meta">未填寫</span></div>
+                  <div class="filled-field"><strong>手機：</strong>{{ queryResult.mobile }}</div>
+                  <div class="filled-field"><strong>電子信箱：</strong>{{ queryResult.email }}</div>
+                </div>
+              </div>
+
+              <!-- 課程資訊 -->
+              <div class="card">
+                <h3 style="color: #8b5cf6; margin-bottom: 20px; border-bottom: 2px solid #8b5cf6; padding-bottom: 8px;" data-od-id="path-0-6-0-0-0-5-5-0">📚 課程資訊</h3>
+                <div class="form-grid" style="margin-bottom: 20px;">
+                  <div class="filled-field"><strong>課程時間：</strong>{{ queryResult.courseTime }}</div>
+                  <div class="filled-field"><strong>課程名稱：</strong>{{ queryResult.courseDetails.courseName }}</div>
+                  <div class="filled-field"><strong>授課教師：</strong>{{ queryResult.courseDetails.instructor }}</div>
+                  <div class="filled-field"><strong>上課地點：</strong>{{ queryResult.courseDetails.location }}</div>
+                  <div class="filled-field"><strong>課程時數：</strong>{{ queryResult.courseDetails.duration }}</div>
+                  <div class="filled-field"><strong>上課時間：</strong>{{ queryResult.courseDetails.schedule }}</div>
+                  <div class="filled-field" style="grid-column: 1 / -1;"><strong>教材：</strong>{{ queryResult.courseDetails.materials }}</div>
+                </div>
+                <div class="stack" style="gap: 16px;">
+                  <div class="filled-field">
+                    <strong>參加原因：</strong>
+                    <p style="margin-top: 8px;">{{ queryResult.trainingReason }}</p>
+                  </div>
+                  <div class="filled-field">
+                    <strong>課前了解：</strong>
+                    <p style="margin-top: 8px;">{{ getPriorKnowledgeText(queryResult.priorKnowledge) }}</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 文件審核狀態 -->
+              <div class="card">
+                <h3 style="color: #06b6d4; margin-bottom: 20px; border-bottom: 2px solid #06b6d4; padding-bottom: 8px;" data-od-id="path-0-6-0-0-0-5-6-0">📎 文件審核狀態</h3>
+                <div class="stack" style="gap: 16px;">
+                  <div class="card" style="background: var(--bg); border-left: 4px solid #06b6d4;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                      <strong>身份證正反面</strong>
+                      <span class="status status-success">{{ queryResult.documents.idCard.status }}</span>
+                    </div>
+                    <div class="meta" style="margin-bottom: 4px;">檔案：{{ queryResult.documents.idCard.fileName }}</div>
+                    <div class="meta">AI 審核：{{ queryResult.documents.idCard.aiResult }}</div>
+                  </div>
+                  
+                  <div class="card" style="background: var(--bg); border-left: 4px solid #06b6d4;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                      <strong>畢業證書</strong>
+                      <span class="status status-success">{{ queryResult.documents.diploma.status }}</span>
+                    </div>
+                    <div class="meta" style="margin-bottom: 4px;">檔案：{{ queryResult.documents.diploma.fileName }}</div>
+                    <div class="meta">AI 審核：{{ queryResult.documents.diploma.aiResult }}</div>
+                  </div>
+                  
+                  <div class="card" style="background: var(--bg); border-left: 4px solid #06b6d4;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                      <strong>相關證照</strong>
+                      <span class="status" :class="queryResult.documents.certificates.status === '已上傳' ? 'status-success' : 'status-warn'">{{ queryResult.documents.certificates.status }}</span>
+                    </div>
+                    <div class="meta" style="margin-bottom: 4px;" v-if="queryResult.documents.certificates.fileName">檔案：{{ queryResult.documents.certificates.fileName }}</div>
+                    <div class="meta" style="margin-bottom: 4px;" v-else="">檔案：未上傳</div>
+                    <div class="meta">AI 審核：{{ queryResult.documents.certificates.aiResult }}</div>
+                  </div>
+                  
+                  <div class="card" style="background: var(--bg); border-left: 4px solid #06b6d4;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                      <strong>戶籍謄本</strong>
+                      <span class="status" :class="queryResult.documents.householdRecord.status === '已上傳' ? 'status-success' : 'status-warn'">{{ queryResult.documents.householdRecord.status }}</span>
+                    </div>
+                    <div class="meta" style="margin-bottom: 4px;" v-if="queryResult.documents.householdRecord.fileName">檔案：{{ queryResult.documents.householdRecord.fileName }}</div>
+                    <div class="meta" style="margin-bottom: 4px;" v-else="">檔案：未上傳</div>
+                    <div class="meta">AI 審核：{{ queryResult.documents.householdRecord.aiResult }}</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 費用資訊 -->
+              <div class="card">
+                <h3 style="color: #f59e0b; margin-bottom: 20px; border-bottom: 2px solid #f59e0b; padding-bottom: 8px;" data-od-id="path-0-6-0-0-0-5-7-0">💰 費用資訊</h3>
+                <div class="form-grid">
+                  <div class="filled-field"><strong>原報名費用：</strong>TWD {{ queryResult.originalFee }}</div>
+                  <div class="filled-field"><strong>證照折抵：</strong><span style="color: var(--success);">-TWD {{ queryResult.discount }}</span></div>
+                  <div class="filled-field" style="grid-column: 1 / -1; padding-top: 12px; border-top: 1px solid var(--border);">
+                    <strong>實際繳費：</strong><span style="color: var(--accent); font-weight: bold; font-size: 20px;">TWD {{ queryResult.fee }}</span>
+                  </div>
+                  <div v-if="queryResult.infoSource" class="filled-field"><strong>資訊來源：</strong>{{ queryResult.infoSource }}</div>
+                  <div v-else=""><strong>資訊來源：</strong><span class="meta">未填寫</span></div>
+                </div>
+              </div>
+
+              <!-- 匯款資訊 -->
+              <div class="card" style="background: color-mix(in oklch, var(--accent) 6%, var(--surface)); border: 2px solid var(--accent);">
+                <h3 style="color: var(--accent); margin-bottom: 20px; border-bottom: 2px solid var(--accent); padding-bottom: 8px;" data-od-id="path-0-6-0-0-0-5-8-0">🏦 匯款資訊</h3>
+                <div class="form-grid" style="margin-bottom: 20px;">
+                  <div class="filled-field"><strong>銀行名稱：</strong>{{ queryResult.bankInfo.bankName }}</div>
+                  <div class="filled-field"><strong>戶名：</strong>{{ queryResult.bankInfo.accountName }}</div>
+                  <div class="filled-field"><strong>帳戶號碼：</strong>{{ queryResult.bankInfo.accountNumber }}</div>
+                  <div class="filled-field"><strong>轉帳代碼：</strong>{{ queryResult.bankInfo.transferCode }}</div>
+                  <div class="filled-field" style="grid-column: 1 / -1;"><strong>匯款金額：</strong><span style="font-size: 24px; color: var(--accent); font-weight: bold;">TWD {{ queryResult.bankInfo.amount }}</span></div>
+                  <div class="filled-field"><strong>繳費期限：</strong><span style="color: var(--danger); font-weight: bold;">{{ queryResult.bankInfo.deadline }}</span></div>
+                </div>
+                <div class="filled-field" style="padding: 16px; background: var(--surface); border-radius: 8px; border-left: 4px solid var(--warn);">
+                  <strong>⚠️ 注意事項：</strong>請於繳費期限內完成匯款，並保留匯款收據以供查驗。
+                </div>
+              </div>
+
+              <!-- 審核意見 -->
+              <div v-if="queryResult.auditComments" class="card" style="background: color-mix(in oklch, var(--success) 6%, var(--surface)); border: 2px solid var(--success);">
+                <h3 style="color: var(--success); margin-bottom: 20px; border-bottom: 2px solid var(--success); padding-bottom: 8px;" data-od-id="path-0-6-0-0-0-5-9-0">✅ 審核意見</h3>
+                <div class="stack" style="gap: 12px;">
+                  <div class="filled-field"><strong>審核結果：</strong><span class="badge badge-success">通過</span></div>
+                  <div class="filled-field">
+                    <strong>審核意見：</strong>
+                    <p style="margin-top: 8px;">{{ queryResult.auditComments }}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div v-if="queryError" class="card" style="margin-top: 24px; border-color: var(--danger);">
+              <p style="color: var(--danger);">{{ queryError }}</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Hidden file inputs -->
+  <input ref="fileInput" type="file" style="display: none" @change="handleFileSelect" accept=".jpg,.jpeg,.png,.pdf">
+
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <script>
+    const { createApp, ref, computed, watch } = Vue;
+
+    createApp({
+      setup() {
+        const currentPage = ref('login');
+        const sidebarOpen = ref(false);
+
+        const showLineModal = ref(false);
+        const addAsFriend = ref(true);
+        
+        // 從 localStorage 恢復保存的表單資料
+        const getSavedFormData = () => {
+          const saved = localStorage.getItem('registrationFormData');
+          return saved ? JSON.parse(saved) : {
+            courseType: '',
+            courseClass: '',
+            courseTime: '',
+            occupation: '',
+            trainingReason: '',
+            trainingReasonOther: '',
+            priorKnowledge: '',
+            name: '',
+            englishName: '',
+            gender: '',
+            idNumber: '',
+            education: '',
+            birthYear: '',
+            birthMonth: '',
+            birthDay: '',
+            company: '',
+            jobTitle: '',
+            registeredAddressCity: '',
+            registeredAddressDistrict: '',
+            registeredAddressDetail: '',
+            mailingAddressCity: '',
+            mailingAddressDistrict: '',
+            mailingAddressDetail: '',
+            sameAsRegistered: false,
+            companyPhone: '',
+            homePhone: '',
+            mobile: '',
+            email: '',
+            infoSource: ''
+          };
+        };
+
+        // Registration form data
+        const form = ref(getSavedFormData());
+
+        // 從 localStorage 恢復同意狀態
+        const getSavedAgreements = () => {
+          const saved = localStorage.getItem('registrationAgreements');
+          return saved ? JSON.parse(saved) : {
+            privacy: false,
+            terms: false,
+            contact: false
+          };
+        };
+
+        const agreements = ref(getSavedAgreements());
+
+        const uploadedFiles = ref({
+          idCard: null,
+          diploma: null,
+          certificates: null,
+          household: null
+        });
+
+        const aiResults = ref({
+          idCard: null,
+          diploma: null,
+          certificates: null,
+          household: null
+        });
+
+        const currentUploadType = ref('');
+
+        // Query data
+        const query = ref({
+          idNumber: '',
+          mobile: ''
+        });
+
+        const queryResult = ref(null);
+        const queryError = ref('');
+        const courseDetails = ref(null);
+
+        // 報名列表篩選器
+        const queryFilter = ref({
+          status: '',
+          courseType: ''
+        });
+
+        // 模擬報名列表數據（按日期倒序）
+        const registrationList = ref([
+          {
+            id: 'REG-2024-0608-001',
+            name: '王小明',
+            courseName: '租賃管理人員專業培訓課程',
+            courseType: 'rental',
+            submitDate: '2024/06/08',
+            status: 'pending',
+            statusText: '待審核',
+            statusClass: 'status-warn'
+          },
+          {
+            id: 'REG-2024-0605-003',
+            name: '李小華',
+            courseName: '不動產營業員培訓課程',
+            courseType: 'property',
+            submitDate: '2024/06/05',
+            status: 'approved',
+            statusText: '已通過',
+            statusClass: 'status-success'
+          },
+          {
+            id: 'REG-2024-0601-002',
+            name: '張大明',
+            courseName: '租賃管理人員專業培訓課程',
+            courseType: 'rental',
+            submitDate: '2024/06/01',
+            status: 'rejected',
+            statusText: '未通過',
+            statusClass: 'status-danger'
+          },
+          {
+            id: 'REG-2024-0528-005',
+            name: '陳美玲',
+            courseName: '不動產經紀人培訓課程',
+            courseType: 'agent',
+            submitDate: '2024/05/28',
+            status: 'approved',
+            statusText: '已通過',
+            statusClass: 'status-success'
+          }
+        ]);
+
+        // 篩選後的報名列表
+        const filteredRegistrations = computed(() => {
+          let list = registrationList.value;
+
+          // 檢查是否有本地草稿
+          const savedFormData = localStorage.getItem('registrationFormData');
+          if (savedFormData) {
+            const formData = JSON.parse(savedFormData);
+            if (formData.name || formData.courseType) {
+              list = [{
+                id: '草稿',
+                name: formData.name || '未填寫',
+                courseName: formData.courseType === 'rental' ? '租賃管理人員專業培訓課程' :
+                           formData.courseType === 'property' ? '不動產營業員培訓課程' :
+                           formData.courseType === 'agent' ? '不動產經紀人培訓課程' : '未選擇課程',
+                courseType: formData.courseType || '',
+                submitDate: '尚未提交',
+                status: 'draft',
+                statusText: '草稿',
+                statusClass: 'status-muted'
+              }, ...list];
+            }
+          }
+
+          if (queryFilter.value.status) {
+            list = list.filter(r => r.status === queryFilter.value.status);
+          }
+          if (queryFilter.value.courseType) {
+            list = list.filter(r => r.courseType === queryFilter.value.courseType);
+          }
+
+          return list;
+        });
+
+        // 套用篩選
+        const applyFilter = () => {
+          // 篩選條件改變時自動觸發 computed
+        };
+
+        // 查看報名詳情
+        const viewRegistrationDetail = (reg) => {
+          if (reg.status === 'draft') {
+            // 顯示草稿資料
+            searchRegistration();
+          } else {
+            // 顯示模擬的正式報名資料
+            queryResult.value = generateMockQueryResult(reg);
+          }
+        };
+
+        // 返回列表
+        const backToList = () => {
+          queryResult.value = null;
+        };
+
+        // 生成模擬查詢結果
+        const generateMockQueryResult = (reg) => {
+          return {
+            registrationId: reg.id,
+            courseTime: '2024/07/01 - 2024/07/15',
+            occupation: '不動產業',
+            trainingReason: '職務需求',
+            priorKnowledge: 'partial',
+            name: reg.name,
+            englishName: reg.name === '王小明' ? 'WANG XIAO MING' : '',
+            gender: '男',
+            idNumber: 'A123456789',
+            education: '大學',
+            birthYear: 79,
+            birthMonth: 1,
+            birthDay: 15,
+            company: '台北房屋仲介公司',
+            jobTitle: '業務專員',
+            registeredAddress: '台北市信義區松仁路100號',
+            mailingAddress: '同戶籍地址',
+            companyPhone: '02-12345678',
+            homePhone: '',
+            mobile: '0912-345-678',
+            email: 'test@example.com',
+            fee: '3,500',
+            originalFee: '3,500',
+            discount: '0',
+            infoSource: '網路搜尋',
+            documents: {
+              idCard: { status: '已上傳', fileName: 'id_card.jpg', aiResult: '審核通過', aiStatus: 'success' },
+              diploma: { status: '已上傳', fileName: 'diploma.pdf', aiResult: '審核通過', aiStatus: 'success' },
+              certificates: { status: reg.status === 'approved' ? '已上傳' : '未上傳', fileName: reg.status === 'approved' ? 'cert.pdf' : '', aiResult: reg.status === 'approved' ? '審核通過' : '待上傳', aiStatus: reg.status === 'approved' ? 'success' : 'pending' },
+              householdRecord: { status: '未上傳', fileName: '', aiResult: '待上傳', aiStatus: 'pending' }
+            },
+            status: reg.statusText,
+            statusClass: reg.statusClass,
+            auditStatus: reg.status === 'approved' ? '已通過' : reg.status === 'rejected' ? '未通過' : '審核中',
+            auditStatusClass: reg.status === 'approved' ? 'status-success' : reg.status === 'rejected' ? 'status-danger' : 'status-warn',
+            auditComments: reg.status === 'approved' ? '文件審核通過，請於期限內完成繳費。' :
+                          reg.status === 'rejected' ? '身份證件資料不清晰，請重新上傳。' : '審核中，請耐心等候。',
+            submittedAt: reg.submitDate + ' 14:30:22',
+            reviewedAt: reg.status !== 'pending' ? reg.submitDate.replace(/(\d+)\/(\d+)$/, (m, m1, m2) => m1 + '/' + (parseInt(m2) + 2)) + ' 09:15:00' : '審核中',
+            bankInfo: {
+              bankName: '台灣銀行 信義分行',
+              accountName: '租賃管理培訓中心',
+              accountNumber: '123-456-789012',
+              amount: '3,500',
+              originalAmount: '3,500',
+              discount: '無證照折抵',
+              deadline: '2024/06/30',
+              transferCode: 'TRF-' + reg.id.split('-').pop()
+            },
+            courseDetails: {
+              courseName: reg.courseName,
+              instructor: '張教授、李博士',
+              location: '台北市大安區復興南路一段390號3樓',
+              duration: '30 小時',
+              schedule: '每週六、日 09:00-16:00',
+              materials: '租賃管理實務手冊、法規彙編、課程講義'
+            }
+          };
+        };
+
+        // Computed properties
+        // 出生年份選項（民國 40 年至今年）
+        const birthYearOptions = computed(() => {
+          const currentYear = new Date().getFullYear() - 1911; // 轉換為民國年
+          const years = [];
+          for (let y = currentYear; y >= 40; y--) {
+            years.push(y);
+          }
+          return years;
+        });
+
+        // 出生日期選項（根據年月計算正確天數）
+        const birthDayOptions = computed(() => {
+          const year = form.value.birthYear;
+          const month = form.value.birthMonth;
+          if (!year || !month) return 31;
+
+          // 轉換為西元年來計算
+          const westernYear = parseInt(year) + 1911;
+          const daysInMonth = new Date(westernYear, parseInt(month), 0).getDate();
+          return daysInMonth;
+        });
+
+        const calculatedFee = computed(() => {
+          let baseFee = 3500;
+          if (aiResults.value.certificates && aiResults.value.certificates.discount) {
+            baseFee -= aiResults.value.certificates.discount;
+          }
+          return baseFee.toLocaleString();
+        });
+
+        // 必填欄位列表
+        const requiredFormFields = [
+          'name', 'gender', 'idNumber', 'education', 'birthYear', 'birthMonth', 'birthDay',
+          'company', 'jobTitle', 'mobile', 'email', 'courseType',
+          'courseClass', 'occupation', 'trainingReason', 'priorKnowledge'
+        ];
+
+        const requiredAgreements = ['privacy', 'terms', 'contact'];
+        const requiredFiles = ['idCard', 'diploma'];
+
+        // 計算填寫進度
+        const formProgress = computed(() => {
+          let filledCount = 0;
+          const totalFields = requiredFormFields.length + requiredAgreements.length + requiredFiles.length;
+
+          // 檢查表單欄位
+          requiredFormFields.forEach(field => {
+            if (form.value[field] && form.value[field].toString().trim()) {
+              filledCount++;
+            }
+          });
+
+          // 檢查同意條款
+          requiredAgreements.forEach(agreement => {
+            if (agreements.value[agreement]) {
+              filledCount++;
+            }
+          });
+
+          // 檢查文件上傳
+          requiredFiles.forEach(file => {
+            if (uploadedFiles.value[file]) {
+              filledCount++;
+            }
+          });
+
+          return Math.round((filledCount / totalFields) * 100);
+        });
+
+        // 已填寫的欄位數量
+        const filledFieldsCount = computed(() => {
+          let count = 0;
+          requiredFormFields.forEach(field => {
+            if (form.value[field] && form.value[field].toString().trim()) {
+              count++;
+            }
+          });
+          requiredAgreements.forEach(agreement => {
+            if (agreements.value[agreement]) {
+              count++;
+            }
+          });
+          requiredFiles.forEach(file => {
+            if (uploadedFiles.value[file]) {
+              count++;
+            }
+          });
+          return count;
+        });
+
+        // 總必填欄位數
+        const totalRequiredFields = requiredFormFields.length + requiredAgreements.length + requiredFiles.length;
+
+        // 檢查是否有任何資料
+        const hasAnyData = computed(() => {
+          const formHasData = Object.values(form.value).some(value => value && value.toString().trim() !== '');
+          const agreementsChecked = Object.values(agreements.value).some(value => value === true);
+          const filesUploaded = Object.values(uploadedFiles.value).some(value => value !== null);
+          return formHasData || agreementsChecked || filesUploaded;
+        });
+
+        const canSubmit = computed(() => {
+          return agreements.value.privacy && 
+                 agreements.value.terms && 
+                 agreements.value.contact &&
+                 form.value.name &&
+                 form.value.gender &&
+                 form.value.idNumber &&
+                 form.value.education &&
+                 form.value.birthYear &&
+                 form.value.birthMonth &&
+                 form.value.birthDay &&
+                 form.value.company &&
+                 form.value.jobTitle &&
+                 form.value.mobile &&
+                 form.value.email &&
+                 form.value.courseType &&
+                 form.value.courseClass &&
+                 form.value.occupation &&
+                 form.value.trainingReason &&
+                 form.value.priorKnowledge &&
+                 uploadedFiles.value.idCard &&
+                 uploadedFiles.value.diploma;
+        });
+
+        // Methods
+        const lineLogin = () => {
+          showLineModal.value = true;
+        };
+
+        const allowLineAuth = () => {
+          showLineModal.value = false;
+          currentPage.value = 'register';
+        };
+
+        const cancelLineAuth = () => {
+          showLineModal.value = false;
+        };
+
+        const triggerFileUpload = (type) => {
+          currentUploadType.value = type;
+          document.querySelector('input[type="file"]').click();
+        };
+
+        const handleFileSelect = (event) => {
+          const file = event.target.files[0];
+          if (file) {
+            uploadedFiles.value[currentUploadType.value] = file;
+            simulateAIProcessing(currentUploadType.value, file);
+          }
+        };
+
+        const handleFileDrop = (event, type) => {
+          event.preventDefault();
+          const file = event.dataTransfer.files[0];
+          if (file) {
+            uploadedFiles.value[type] = file;
+            simulateAIProcessing(type, file);
+          }
+        };
+
+        const simulateAIProcessing = (type, file) => {
+          // Show processing state
+          aiResults.value[type] = {
+            status: 'status-warn',
+            message: 'AI 審核中，請稍候...'
+          };
+
+          // Simulate AI processing delay
+          setTimeout(() => {
+            switch(type) {
+              case 'idCard':
+                aiResults.value.idCard = {
+                  status: 'status-success',
+                  message: '✓ AI 審核通過：身份證資料與填寫內容一致'
+                };
+                break;
+              case 'diploma':
+                aiResults.value.diploma = {
+                  status: 'status-success',
+                  message: '✓ AI 審核通過：學歷符合要求，無需補交其他文件'
+                };
+                break;
+              case 'certificates':
+                aiResults.value.certificates = {
+                  status: 'status-success',
+                  message: '✓ AI 審核通過：相關證照可折抵 TWD 500 課程費用',
+                  discount: 500
+                };
+                break;
+              case 'household':
+                aiResults.value.household = {
+                  status: 'status-success',
+                  message: '✓ AI 審核通過：戶籍資料符合要求'
+                };
+                break;
+            }
+          }, 2500);
+        };
+
+        const submitRegistration = () => {
+          // Generate random registration ID
+          const registrationId = 'REG' + Date.now().toString().slice(-6);
+          
+          // 顯示成功訊息並自動跳轉
+          alert(`✅ 報名申請提交成功！\n\n📋 報名編號：${registrationId}\n💰 報名費用：TWD ${calculatedFee.value}\n\n🏦 匯款資訊：\n銀行：台灣銀行\n帳號：123-456-789\n戶名：租賃管理培訓中心\n\n📧 確認信件已發送至您的電子信箱\n\n即將跳轉到查詢頁面...`);
+          
+          // 提交成功後清除暫存的表單資料
+          clearSavedData();
+          
+          // Store registration for query
+          localStorage.setItem('lastRegistration', JSON.stringify({
+            registrationId,
+            ...form.value,
+            fee: calculatedFee.value
+          }));
+          
+          // 延遲跳轉讓用戶有時間閱讀訊息
+          setTimeout(() => {
+            currentPage.value = 'query';
+          }, 2000);
+        };
+
+        // 課程詳細資訊數據
+        const courseDetailsData = {
+          'retrain-july': {
+            location: '新北租賃公會',
+            dates: '115年7月1日(三)、2日(四)、3日(五)',
+            time: '09:00-18:00',
+            examDate: '115年7月6日(一)',
+            examTime: '下午13:00~16:00'
+          },
+          'initial-june2': {
+            location: '新北租賃公會',
+            dates: '115年6月15日(一)、16日(二)、17日(三)、18日(四)',
+            time: '09:00-18:00',
+            examDate: '115年6月22日(一)',
+            examTime: '下午13:00~16:00'
+          },
+          'initial-june3': {
+            location: '新北租賃公會',
+            dates: '115年6月23日(二)、24日(三)、25日(四)、26日(五)',
+            time: '09:00-18:00',
+            examDate: '115年6月29日(一)',
+            examTime: '下午13:00~16:00'
+          },
+          'initial-july-weekend': {
+            location: '新北租賃公會',
+            dates: '115年7月4日(六)、5日(日)、11日(六)、12日(日)',
+            time: '09:00-18:00',
+            examDate: '115年7月18日(六)',
+            examTime: '下午13:00~16:00'
+          },
+          'initial-july1': {
+            location: '新北租賃公會',
+            dates: '115年7月7日(二)、8日(三)、9日(四)、10日(五)',
+            time: '09:00-18:00',
+            examDate: '115年7月13日(一)',
+            examTime: '下午13:00~16:00'
+          },
+          'initial-july2': {
+            location: '新北租賃公會',
+            dates: '115年7月14日(二)、15日(三)、16日(四)、17日(五)',
+            time: '09:00-18:00',
+            examDate: '115年7月20日(一)',
+            examTime: '下午13:00~16:00'
+          },
+          'initial-july3': {
+            location: '新北租賃公會',
+            dates: '115年7月21日(二)、22日(三)、23日(四)、24日(五)',
+            time: '09:00-18:00',
+            examDate: '115年7月27日(一)',
+            examTime: '下午13:00~16:00'
+          }
+        };
+
+        // 重置課程選擇
+        const resetCourseSelection = () => {
+          form.value.courseClass = '';
+          form.value.courseTime = '';
+          courseDetails.value = null;
+        };
+
+        // 更新課程詳細資訊
+        const updateCourseDetails = () => {
+          if (form.value.courseClass && courseDetailsData[form.value.courseClass]) {
+            courseDetails.value = courseDetailsData[form.value.courseClass];
+            form.value.courseTime = form.value.courseClass;
+          } else {
+            courseDetails.value = null;
+            form.value.courseTime = '';
+          }
+        };
+
+        // 同上功能：複製戶籍地址到通訊地址
+        const copyRegisteredAddress = () => {
+          if (form.value.sameAsRegistered) {
+            form.value.mailingAddressCity = form.value.registeredAddressCity;
+            form.value.mailingAddressDistrict = form.value.registeredAddressDistrict;
+            form.value.mailingAddressDetail = form.value.registeredAddressDetail;
+          }
+        };
+
+        const getPriorKnowledgeText = (value) => {
+          const options = {
+            'mostly-understand': '大部分了解',
+            'mostly-not-understand': '大部分不了解',
+            'fully-understand': '都了解'
+          };
+          return options[value] || value;
+        };
+
+        // 輔助函數：獲取課程時間顯示文字
+        const getCourseTimeText = (courseClass) => {
+          const courseOptions = {
+            'retrain-july': '複訓7月班',
+            'initial-june2': '初訓6月2班',
+            'initial-june3': '初訓6月3班',
+            'initial-july-weekend': '初訓7月假日班',
+            'initial-july1': '初訓7月1班',
+            'initial-july2': '初訓7月2班',
+            'initial-july3': '初訓7月3班'
+          };
+          return courseOptions[courseClass] || courseClass || '未填寫';
+        };
+
+        // 輔助函數：獲取職業別顯示文字
+        const getOccupationText = (occupation) => {
+          const occupationOptions = {
+            '01': '01.不動產仲介營業員',
+            '02': '02.包租代管從業人員',
+            '03': '03.不動產經紀人',
+            '04': '04.保全物業管理人員(含社區經理、總幹事)',
+            '05': '05.資產管理公司',
+            '06': '06.室內設計公司、裝潢公司',
+            '07': '07.地政士',
+            '08': '08.建設公司人員',
+            '09': '09.代銷人員',
+            '10': '10.一般民眾'
+          };
+          return occupationOptions[occupation] || occupation || '未填寫';
+        };
+
+        // 輔助函數：獲取學歷顯示文字
+        const getEducationText = (education) => {
+          const educationOptions = {
+            'college': '專科',
+            'high-school': '高中',
+            'vocational': '高職',
+            'bachelor': '大學',
+            'master': '碩士'
+          };
+          return educationOptions[education] || education || '未填寫';
+        };
+
+        // 輔助函數：獲取資訊來源顯示文字
+        const getInfoSourceText = (infoSource) => {
+          const sourceOptions = {
+            'website': '官方網站',
+            'social-media': '社群媒體',
+            'friend': '朋友推薦',
+            'company': '公司通知',
+            'other': '其他'
+          };
+          return sourceOptions[infoSource] || '';
+        };
+
+        // 輔助函數：獲取課程地點
+        const getCourseLocation = (courseClass) => {
+          const courseLocations = {
+            'retrain-july': '新北租賃公會',
+            'initial-june2': '新北租賃公會',
+            'initial-june3': '新北租賃公會',
+            'initial-july-weekend': '新北租賃公會',
+            'initial-july1': '新北租賃公會',
+            'initial-july2': '新北租賃公會',
+            'initial-july3': '新北租賃公會'
+          };
+          return courseLocations[courseClass] || '新北租賃公會';
+        };
+
+        // 自動儲存表單資料
+        const saveFormData = () => {
+          localStorage.setItem('registrationFormData', JSON.stringify(form.value));
+        };
+
+        const saveAgreements = () => {
+          localStorage.setItem('registrationAgreements', JSON.stringify(agreements.value));
+        };
+
+        // 監聽表單變化並自動儲存
+        watch(form, saveFormData, { deep: true });
+        watch(agreements, saveAgreements, { deep: true });
+
+        // 監聽戶籍地址變化，同步到通訊地址（如果「同上」被勾選）
+        watch(() => [form.value.registeredAddressCity, form.value.registeredAddressDistrict, form.value.registeredAddressDetail], () => {
+          if (form.value.sameAsRegistered) {
+            form.value.mailingAddressCity = form.value.registeredAddressCity;
+            form.value.mailingAddressDistrict = form.value.registeredAddressDistrict;
+            form.value.mailingAddressDetail = form.value.registeredAddressDetail;
+          }
+        });
+
+        // 檢查是否有未提交的資料
+        const hasUnsavedData = computed(() => {
+          const formHasData = Object.values(form.value).some(value => value && value.toString().trim() !== '');
+          const agreementsChecked = Object.values(agreements.value).some(value => value === true);
+          return formHasData || agreementsChecked;
+        });
+
+        // 頁面離開前提醒（如果有未提交的資料）
+        const handleBeforeUnload = (event) => {
+          if (hasUnsavedData.value && currentPage.value === 'register') {
+            event.preventDefault();
+            event.returnValue = '您有未提交的報名資料，確定要離開此頁面嗎？資料將會遺失。';
+            return event.returnValue;
+          }
+        };
+
+        // 添加頁面離開監聽器
+        window.addEventListener('beforeunload', handleBeforeUnload);
+
+        // 清除儲存的表單資料
+        const clearSavedData = () => {
+          localStorage.removeItem('registrationFormData');
+          localStorage.removeItem('registrationAgreements');
+        };
+
+
+        const searchRegistration = () => {
+          queryError.value = '';
+          
+          // 檢查是否有用戶剛填寫的資料
+          const currentFormData = localStorage.getItem('registrationFormData');
+          const currentAgreements = localStorage.getItem('registrationAgreements');
+          
+          if (currentFormData) {
+            const formData = JSON.parse(currentFormData);
+            const agreementsData = currentAgreements ? JSON.parse(currentAgreements) : {};
+            
+            // 使用用戶填寫的真實資料
+            queryResult.value = {
+              registrationId: '草稿資料 (尚未提交)',
+              
+              // 課程資訊
+              courseTime: getCourseTimeText(formData.courseClass),
+              occupation: getOccupationText(formData.occupation),
+              trainingReason: formData.trainingReason === 'other' ? ('其他：' + (formData.trainingReasonOther || '')) : (formData.trainingReason || '未填寫'),
+              priorKnowledge: formData.priorKnowledge || '',
+              
+              // 個人基本資料
+              name: formData.name || '未填寫',
+              englishName: formData.englishName || '',
+              gender: formData.gender === 'male' ? '男' : formData.gender === 'female' ? '女' : '未填寫',
+              idNumber: formData.idNumber || '未填寫',
+              education: getEducationText(formData.education),
+              birthYear: formData.birthYear || '未填寫',
+              birthMonth: formData.birthMonth || '',
+              birthDay: formData.birthDay || '',
+              
+              // 工作資訊
+              company: formData.company || '未填寫',
+              jobTitle: formData.jobTitle || '未填寫',
+
+              // 聯絡資訊
+              registeredAddress: (formData.registeredAddressCity || '') + (formData.registeredAddressDistrict || '') + (formData.registeredAddressDetail || '') || '未填寫',
+              mailingAddress: formData.sameAsRegistered ? '同戶籍地址' : ((formData.mailingAddressCity || '') + (formData.mailingAddressDistrict || '') + (formData.mailingAddressDetail || '') || '未填寫'),
+              companyPhone: formData.companyPhone || '',
+              homePhone: formData.homePhone || '',
+              mobile: formData.mobile || '未填寫',
+              email: formData.email || '未填寫',
+              
+              // 報名資訊
+              fee: '3,500',
+              originalFee: '3,500',
+              discount: '0',
+              infoSource: getInfoSourceText(formData.infoSource),
+              
+              // 文件上傳狀態 (顯示為草稿狀態)
+              documents: {
+                idCard: { 
+                  status: '草稿狀態', 
+                  fileName: '尚未上傳',
+                  aiResult: '請提交報名後上傳文件',
+                  aiStatus: 'pending'
+                },
+                diploma: { 
+                  status: '草稿狀態', 
+                  fileName: '尚未上傳',
+                  aiResult: '請提交報名後上傳文件',
+                  aiStatus: 'pending'
+                },
+                certificates: { 
+                  status: '草稿狀態', 
+                  fileName: '尚未上傳',
+                  aiResult: '請提交報名後上傳文件',
+                  aiStatus: 'pending'
+                },
+                householdRecord: { 
+                  status: '草稿狀態', 
+                  fileName: '尚未上傳',
+                  aiResult: '請提交報名後上傳文件',
+                  aiStatus: 'pending'
+                }
+              },
+              
+              // 審核狀態
+              status: '草稿資料',
+              statusClass: 'status-warn',
+              auditStatus: '尚未提交',
+              auditStatusClass: 'status-warn',
+              auditComments: '這是您目前填寫的草稿資料。請返回報名頁面完成填寫並提交申請。',
+              
+              // 時間記錄
+              submittedAt: '尚未提交',
+              reviewedAt: '尚未審核',
+              
+              // 匯款資訊
+              bankInfo: {
+                bankName: '台灣銀行 信義分行',
+                accountName: '租賃管理培訓中心',
+                accountNumber: '123-456-789012',
+                amount: '3,500',
+                originalAmount: '3,500',
+                discount: '無證照折抵',
+                deadline: '提交後顯示',
+                transferCode: '提交後產生'
+              },
+              
+              // 課程資訊
+              courseDetails: {
+                courseName: '租賃管理人員專業培訓課程',
+                instructor: '提交後安排',
+                location: formData.courseClass ? getCourseLocation(formData.courseClass) : '提交後確認',
+                duration: '32小時 (4天)',
+                schedule: '提交後確認',
+                materials: '講義、法規手冊、實務案例集'
+              }
+            };
+            
+            return;
+          }
+          
+          // 如果沒有草稿資料，顯示預設假數據
+          queryResult.value = {
+            registrationId: 'REG20240115001',
+            
+            // 課程資訊
+            courseTime: '上午班 (09:00-12:00)',
+            occupation: '物業管理人員',
+            trainingReason: '職務/升遷需求',
+            trainingReasonOther: '',
+            priorKnowledge: 'mostly-understand',
+            
+            // 個人基本資料
+            name: '王小明',
+            englishName: 'WANG XIAO MING',
+            gender: '男',
+            idNumber: 'A123456789',
+            education: '學士',
+            birthYear: 85,
+            birthMonth: 3,
+            birthDay: 15,
+            
+            // 工作資訊
+            company: '台北市住宅管理有限公司',
+            jobTitle: '物業管理專員',
+            
+            // 聯絡資訊
+            registeredAddress: '台北市大安區信義路四段1號5樓之1，大安里13鄰',
+            mailingAddress: '同戶籍地址',
+            companyPhone: '',
+            homePhone: '',
+            mobile: '0912345678',
+            email: 'wang.xiaoming@example.com',
+            
+            // 報名資訊
+            fee: '3,500',
+            originalFee: '3,500',
+            discount: '0',
+            infoSource: '',
+            
+            // 文件上傳狀態
+            documents: {
+              idCard: { 
+                status: '已上傳', 
+                fileName: '身分證正反面.jpg',
+                aiResult: 'AI 審核通過 - 資料與填寫內容一致',
+                aiStatus: 'success'
+              },
+              diploma: { 
+                status: '已上傳', 
+                fileName: '學士學位證書.pdf',
+                aiResult: 'AI 審核通過 - 學歷驗證通過',
+                aiStatus: 'success'
+              },
+              certificates: { 
+                status: '未上傳', 
+                fileName: '',
+                aiResult: '未上傳相關證照',
+                aiStatus: 'pending'
+              },
+              householdRecord: { 
+                status: '未上傳', 
+                fileName: '',
+                aiResult: '未上傳戶籍謄本（無改名情況）',
+                aiStatus: 'pending'
+              }
+            },
+            
+            // 審核狀態
+            status: '審核通過',
+            statusClass: 'status-success',
+            auditStatus: '已完成審核',
+            auditStatusClass: 'status-success',
+            auditComments: '恭喜！您的報名申請已通過審核，所有文件都已驗證完成。',
+            
+            // 時間記錄
+            submittedAt: '2024-01-15 14:30:25',
+            reviewedAt: '2024-01-16 10:15:30',
+            
+            // 匯款資訊
+            bankInfo: {
+              bankName: '台灣銀行 信義分行',
+              accountName: '租賃管理培訓中心',
+              accountNumber: '123-456-789012',
+              amount: '3,000',
+              originalAmount: '3,500',
+              discount: '證照折抵 -500',
+              deadline: '2024-01-25',
+              transferCode: 'TRN202401150001'
+            },
+            
+            // 課程資訊
+            courseDetails: {
+              courseName: '租賃管理人員專業培訓課程',
+              instructor: '張教授',
+              location: '台北市信義區松仁路100號 5樓',
+              duration: '32小時 (4天)',
+              schedule: '每週六 09:00-17:00',
+              materials: '講義、法規手冊、實務案例集'
+            }
+          };
+        };
+
+        return {
+          currentPage,
+          sidebarOpen,
+          showLineModal,
+          addAsFriend,
+          form,
+          agreements,
+          uploadedFiles,
+          aiResults,
+          query,
+          queryResult,
+          queryError,
+          queryFilter,
+          registrationList,
+          filteredRegistrations,
+          applyFilter,
+          viewRegistrationDetail,
+          backToList,
+          generateMockQueryResult,
+          courseDetails,
+          calculatedFee,
+          birthYearOptions,
+          birthDayOptions,
+          canSubmit,
+          formProgress,
+          filledFieldsCount,
+          totalRequiredFields,
+          hasAnyData,
+          lineLogin,
+          allowLineAuth,
+          cancelLineAuth,
+          triggerFileUpload,
+          handleFileSelect,
+          handleFileDrop,
+          submitRegistration,
+          searchRegistration,
+          resetCourseSelection,
+          updateCourseDetails,
+          copyRegisteredAddress,
+          getPriorKnowledgeText,
+          getCourseTimeText,
+          getOccupationText,
+          getEducationText,
+          getInfoSourceText,
+          getCourseLocation,
+          clearSavedData
+        };
+      }
+    }).mount('#app');
+  </script>
+
+<script data-od-snapshot-bridge="">(function(){
+  var SNAPSHOT_STYLE_PROPS = [
+    'display','position','box-sizing','width','height','min-width','max-width','min-height','max-height',
+    'margin','margin-top','margin-right','margin-bottom','margin-left',
+    'padding','padding-top','padding-right','padding-bottom','padding-left',
+    'border','border-top','border-right','border-bottom','border-left','border-radius',
+    'font','font-family','font-size','font-weight','font-style','line-height','letter-spacing',
+    'color','background-color','opacity','transform','transform-origin','overflow','overflow-x','overflow-y',
+    'white-space','text-align','vertical-align','object-fit','object-position',
+    'flex','flex-direction','flex-wrap','flex-grow','flex-shrink','flex-basis',
+    'grid','grid-template-columns','grid-template-rows','grid-column','grid-row',
+    'gap','row-gap','column-gap','align-items','align-content','align-self',
+    'justify-items','justify-content','justify-self','inset','top','right','bottom','left',
+    'z-index','box-shadow','text-shadow'
+  ];
+  function copyComputedStyle(source, target){
+    if (!source || !target || source.nodeType !== 1 || target.nodeType !== 1) return;
+    var computed = window.getComputedStyle(source);
+    var style = target.getAttribute('style') || '';
+    for (var i = 0; i < SNAPSHOT_STYLE_PROPS.length; i++){
+      var prop = SNAPSHOT_STYLE_PROPS[i];
+      var value = computed.getPropertyValue(prop);
+      if (value) style += prop + ':' + value + ';';
+    }
+    target.setAttribute('style', style);
+  }
+  function syncElementState(source, target){
+    var tag = source.tagName ? source.tagName.toLowerCase() : '';
+    if (tag === 'img' && source.currentSrc) target.setAttribute('src', source.currentSrc);
+    if (tag === 'input' || tag === 'textarea') target.setAttribute('value', source.value || '');
+    if (tag === 'canvas') {
+      try {
+        var img = document.createElement('img');
+        img.setAttribute('src', source.toDataURL('image/png'));
+        img.setAttribute('style', target.getAttribute('style') || '');
+        target.parentNode && target.parentNode.replaceChild(img, target);
+      } catch (_) {}
+    }
+  }
+  function inlineSnapshotStyles(originalRoot, cloneRoot){
+    copyComputedStyle(originalRoot, cloneRoot);
+    syncElementState(originalRoot, cloneRoot);
+    var originals = originalRoot.querySelectorAll('*');
+    var clones = cloneRoot.querySelectorAll('*');
+    var count = Math.min(originals.length, clones.length, 3500);
+    for (var i = 0; i < count; i++){
+      copyComputedStyle(originals[i], clones[i]);
+      syncElementState(originals[i], clones[i]);
+    }
+    var scripts = cloneRoot.querySelectorAll('script');
+    for (var s = scripts.length - 1; s >= 0; s--) scripts[s].remove();
+    var links = cloneRoot.querySelectorAll('link[rel~="stylesheet"], link[rel~="preload"], link[rel~="preconnect"]');
+    for (var l = links.length - 1; l >= 0; l--) links[l].remove();
+    var styles = cloneRoot.querySelectorAll('style');
+    for (var st = 0; st < styles.length; st++) {
+      styles[st].textContent = (styles[st].textContent || '')
+        .replace(/@import[^;]+;/gi, '')
+        .replace(/@font-face\s*\{[^}]*\}/gi, '');
+    }
+  }
+  function waitForImages(){
+    var imgs = Array.prototype.slice.call(document.images || []);
+    return Promise.all(imgs.map(function(img){
+      if (img.complete) return Promise.resolve();
+      return new Promise(function(resolve){
+        img.addEventListener('load', resolve, { once: true });
+        img.addEventListener('error', resolve, { once: true });
+      });
+    }));
+  }
+  function scrollOffset(){
+    var doc = document.documentElement;
+    var body = document.body;
+    return {
+      x: Math.max(window.scrollX || 0, doc ? doc.scrollLeft || 0 : 0, body ? body.scrollLeft || 0 : 0),
+      y: Math.max(window.scrollY || 0, doc ? doc.scrollTop || 0 : 0, body ? body.scrollTop || 0 : 0)
+    };
+  }
+  function escapeAttribute(value){
+    return String(value || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  }
+  function renderSnapshot(id){
+    var w = Math.max(1, window.innerWidth || document.documentElement.clientWidth || 1);
+    var h = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 1);
+    var dpr = window.devicePixelRatio || 1;
+    var docW = Math.max(w, document.documentElement.scrollWidth || 0, document.body ? document.body.scrollWidth : 0);
+    var docH = Math.max(h, document.documentElement.scrollHeight || 0, document.body ? document.body.scrollHeight : 0);
+    var clone = document.documentElement.cloneNode(true);
+    clone.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml');
+    inlineSnapshotStyles(document.documentElement, clone);
+    var scroll = scrollOffset();
+    var cloneBody = clone.querySelector('body');
+    var rootStyle = clone.getAttribute('style') || '';
+    var bodyStyle = cloneBody ? cloneBody.getAttribute('style') || '' : '';
+    var bodyContent = cloneBody ? cloneBody.innerHTML : clone.innerHTML;
+    var wrapperStyle = rootStyle + bodyStyle +
+      'margin:0;position:relative;left:' + (-scroll.x) + 'px;top:' + (-scroll.y) + 'px;' +
+      'width:' + docW + 'px;height:' + docH + 'px;overflow:visible;';
+    var html = '<div xmlns="http://www.w3.org/1999/xhtml" style="' + escapeAttribute(wrapperStyle) + '">' + bodyContent + '</div>';
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">' +
+      '<foreignObject x="0" y="0" width="' + docW + '" height="' + docH + '">' +
+      html +
+      '</foreignObject></svg>';
+    var img = new Image();
+    img.onload = function(){
+      try {
+        var canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.floor(w * dpr));
+        canvas.height = Math.max(1, Math.floor(h * dpr));
+        var ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('no 2d context');
+        ctx.scale(dpr, dpr);
+        ctx.drawImage(img, 0, 0, w, h);
+        window.parent.postMessage({ type: 'od:snapshot:result', id: id, dataUrl: canvas.toDataURL('image/png'), w: canvas.width, h: canvas.height }, '*');
+      } catch (err) {
+        window.parent.postMessage({ type: 'od:snapshot:result', id: id, error: String(err && err.message || err) }, '*');
+      }
+    };
+    function encodedSvgDataUrl(){
+      var encoded = encodeURIComponent(svg);
+      return 'data:image/svg+xml;charset=utf-8,' + encoded;
+    }
+    img.onerror = function(){
+      window.parent.postMessage({ type: 'od:snapshot:result', id: id, error: 'snapshot image failed' }, '*');
+    };
+    img.src = encodedSvgDataUrl();
+  }
+  window.addEventListener('message', function(ev){
+    var data = ev && ev.data;
+    if (!data || data.type !== 'od:snapshot' || !data.id) return;
+    waitForImages().then(function(){ renderSnapshot(String(data.id)); });
+  });
+})();</script><script data-od-srcdoc-transport-activation="">(function(){
+  window.addEventListener('message', function(ev){
+    var data = ev && ev.data;
+    if (!data || data.type !== 'od:srcdoc-transport-activate' || typeof data.html !== 'string') return;
+    document.open();
+    document.write(data.html);
+    document.close();
+  });
+})();</script></body></html>
