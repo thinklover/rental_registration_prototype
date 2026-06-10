@@ -1581,7 +1581,7 @@
               <div style="display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end;">
                 <div class="field" style="flex: 1; min-width: 200px;">
                   <label>報名狀態</label>
-                  <select v-model="queryFilter.status">
+                  <select v-model="queryFilter.status" class="select">
                     <option value="">全部狀態</option>
                     <option value="pending">待審核</option>
                     <option value="approved">已通過</option>
@@ -1591,7 +1591,7 @@
                 </div>
                 <div class="field" style="flex: 1; min-width: 200px;">
                   <label>課程類型</label>
-                  <select v-model="queryFilter.courseType">
+                  <select v-model="queryFilter.courseType" class="select">
                     <option value="">全部課程</option>
                     <option value="rental">租賃管理人員專業培訓</option>
                     <option value="property">不動產營業員培訓</option>
@@ -1614,13 +1614,14 @@
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;">
                   <div style="flex: 1;">
                     <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 8px;">
-                      <span style="font-weight: 600; font-size: 16px;">{{ reg.courseName }}</span>
+                      <span style="font-weight: 600; font-size: 16px;">{{ reg.courseTypeLabel }} - {{ reg.courseClass }}</span>
                       <span class="status" :class="reg.statusClass">{{ reg.statusText }}</span>
                     </div>
                     <div style="display: flex; gap: 24px; flex-wrap: wrap; font-size: 14px; color: var(--muted);">
                       <span>📋 報名編號：{{ reg.id }}</span>
                       <span>📅 報名日期：{{ reg.submitDate }}</span>
                       <span>👤 {{ reg.name }}</span>
+                      <span>💰 費用：TWD {{ reg.fee }}</span>
                     </div>
                   </div>
                   <div style="color: var(--muted); font-size: 20px;">→</div>
@@ -1635,13 +1636,13 @@
               </button>
             </div>
 
-            <!-- 查詢結果 - 卡片式排版 -->
+            <!-- 查詢結果 - 卡片式排版（與報名表統一風格） -->
             <div v-if="queryResult" class="stack" style="gap: 24px;">
               <h2 style="color: var(--fg); margin-bottom: 16px;" data-od-id="path-0-6-0-0-0-5-0">📋 報名詳情</h2>
-              
+
               <!-- 基本資訊 -->
               <div class="card">
-                <h3 style="color: var(--accent); margin-bottom: 20px; border-bottom: 2px solid var(--accent); padding-bottom: 8px;" data-od-id="path-0-6-0-0-0-5-1-0">📋 基本資訊</h3>
+                <h3 style="margin-bottom: 20px;" data-od-id="path-0-6-0-0-0-5-1-0">基本資訊</h3>
                 <div class="form-grid">
                   <div class="filled-field"><strong>報名編號：</strong>{{ queryResult.registrationId }}</div>
                   <div class="filled-field"><strong>報名狀態：</strong><span class="status" :class="queryResult.statusClass">{{ queryResult.status }}</span></div>
@@ -1651,9 +1652,45 @@
                 </div>
               </div>
 
-              <!-- 個人資料 -->
+              <!-- 課程資訊（從報名表來） -->
               <div class="card">
-                <h3 style="color: #17a34a; margin-bottom: 20px; border-bottom: 2px solid #17a34a; padding-bottom: 8px;" data-od-id="path-0-6-0-0-0-5-2-0">👤 個人資料</h3>
+                <h3 style="margin-bottom: 20px;" data-od-id="path-0-6-0-0-0-5-2-0">課程資訊</h3>
+                <div class="form-grid">
+                  <div class="filled-field"><strong>課程類型：</strong>{{ queryResult.courseType }}</div>
+                  <div class="filled-field"><strong>選擇班次：</strong>{{ queryResult.courseClass }}</div>
+                  <div class="filled-field"><strong>職業別：</strong>{{ queryResult.occupation }}</div>
+                  <div v-if="queryResult.infoSource" class="filled-field"><strong>課程資訊來源：</strong>{{ queryResult.infoSource }}</div>
+                  <div v-else=""><strong>課程資訊來源：</strong><span class="meta">未填寫</span></div>
+                </div>
+
+                <!-- 課程詳細資訊展示（系統自動帶入） -->
+                <div v-if="queryResult.courseDetails" class="card" style="background: color-mix(in oklch, var(--accent) 5%, transparent); border: 1px solid color-mix(in oklch, var(--accent) 20%, transparent); margin-top: 20px;">
+                  <h4 style="color: var(--accent); margin-bottom: 16px;" data-od-id="path-0-6-0-0-0-5-2-2-0">📚 課程詳細資訊</h4>
+                  <div class="form-grid">
+                    <div class="filled-field"><strong>教室地點：</strong>{{ queryResult.courseDetails.location }}</div>
+                    <div class="filled-field"><strong>上課日期：</strong>{{ queryResult.courseDetails.dates || queryResult.courseDetails.schedule }}</div>
+                    <div class="filled-field"><strong>上課時間：</strong>{{ queryResult.courseDetails.time || '09:00-18:00' }}</div>
+                    <div class="filled-field"><strong>測驗日期：</strong>{{ queryResult.courseDetails.examDate || '待安排' }}</div>
+                    <div class="filled-field" style="grid-column: 1 / -1;"><strong>測驗時間：</strong>{{ queryResult.courseDetails.examTime || '下午13:00~16:00' }}</div>
+                  </div>
+                </div>
+
+                <div class="form-grid" style="margin-top: 20px;">
+                  <div class="filled-field">
+                    <strong>參加訓練原因：</strong>
+                    <span>{{ queryResult.trainingReason }}</span>
+                    <span v-if="queryResult.trainingReasonOther"> - {{ queryResult.trainingReasonOther }}</span>
+                  </div>
+                  <div class="filled-field">
+                    <strong>課前了解程度：</strong>
+                    <span>{{ getPriorKnowledgeText(queryResult.priorKnowledge) }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 個人基本資料 -->
+              <div class="card">
+                <h3 style="margin-bottom: 20px;" data-od-id="path-0-6-0-0-0-5-3-0">個人基本資料</h3>
                 <div class="form-grid">
                   <div class="filled-field"><strong>姓名：</strong>{{ queryResult.name }}</div>
                   <div v-if="queryResult.englishName" class="filled-field"><strong>英文護照名：</strong>{{ queryResult.englishName }}</div>
@@ -1667,21 +1704,20 @@
 
               <!-- 工作資訊 -->
               <div class="card">
-                <h3 style="color: #eab308; margin-bottom: 20px; border-bottom: 2px solid #eab308; padding-bottom: 8px;" data-od-id="path-0-6-0-0-0-5-3-0">💼 工作資訊</h3>
+                <h3 style="margin-bottom: 20px;" data-od-id="path-0-6-0-0-0-5-4-0">工作資訊</h3>
                 <div class="form-grid">
                   <div class="filled-field"><strong>服務單位：</strong>{{ queryResult.company }}</div>
                   <div class="filled-field"><strong>職稱：</strong>{{ queryResult.jobTitle }}</div>
-                  <div class="filled-field"><strong>職業別：</strong>{{ queryResult.occupation }}</div>
                 </div>
               </div>
 
               <!-- 聯絡資訊 -->
               <div class="card">
-                <h3 style="color: #dc2626; margin-bottom: 20px; border-bottom: 2px solid #dc2626; padding-bottom: 8px;" data-od-id="path-0-6-0-0-0-5-4-0">📞 聯絡資訊</h3>
+                <h3 style="margin-bottom: 20px;" data-od-id="path-0-6-0-0-0-5-5-0">聯絡資訊</h3>
                 <div class="form-grid">
-                  <div v-if="queryResult.registeredAddress" class="filled-field"><strong>戶籍地址：</strong>{{ queryResult.registeredAddress }}</div>
-                  <div v-else=""><strong>戶籍地址：</strong><span class="meta">未填寫</span></div>
-                  <div class="filled-field"><strong>通訊地址：</strong>{{ queryResult.mailingAddress }}</div>
+                  <div v-if="queryResult.registeredAddress" class="filled-field" style="grid-column: 1 / -1;"><strong>戶籍地址：</strong>{{ queryResult.registeredAddress }}</div>
+                  <div v-else="" style="grid-column: 1 / -1;"><strong>戶籍地址：</strong><span class="meta">未填寫</span></div>
+                  <div class="filled-field" style="grid-column: 1 / -1;"><strong>通訊地址：</strong>{{ queryResult.mailingAddress }}</div>
                   <div v-if="queryResult.companyPhone" class="filled-field"><strong>公司電話：</strong>{{ queryResult.companyPhone }}</div>
                   <div v-else=""><strong>公司電話：</strong><span class="meta">未填寫</span></div>
                   <div v-if="queryResult.homePhone" class="filled-field"><strong>住家電話：</strong>{{ queryResult.homePhone }}</div>
@@ -1691,91 +1727,63 @@
                 </div>
               </div>
 
-              <!-- 課程資訊 -->
+              <!-- 文件上傳狀態 -->
               <div class="card">
-                <h3 style="color: #8b5cf6; margin-bottom: 20px; border-bottom: 2px solid #8b5cf6; padding-bottom: 8px;" data-od-id="path-0-6-0-0-0-5-5-0">📚 課程資訊</h3>
-                <div class="form-grid" style="margin-bottom: 20px;">
-                  <div class="filled-field"><strong>課程時間：</strong>{{ queryResult.courseTime }}</div>
-                  <div class="filled-field"><strong>課程名稱：</strong>{{ queryResult.courseDetails.courseName }}</div>
-                  <div class="filled-field"><strong>授課教師：</strong>{{ queryResult.courseDetails.instructor }}</div>
-                  <div class="filled-field"><strong>上課地點：</strong>{{ queryResult.courseDetails.location }}</div>
-                  <div class="filled-field"><strong>課程時數：</strong>{{ queryResult.courseDetails.duration }}</div>
-                  <div class="filled-field"><strong>上課時間：</strong>{{ queryResult.courseDetails.schedule }}</div>
-                  <div class="filled-field" style="grid-column: 1 / -1;"><strong>教材：</strong>{{ queryResult.courseDetails.materials }}</div>
-                </div>
+                <h3 style="margin-bottom: 20px;" data-od-id="path-0-6-0-0-0-5-6-0">文件上傳</h3>
                 <div class="stack" style="gap: 16px;">
-                  <div class="filled-field">
-                    <strong>參加原因：</strong>
-                    <p style="margin-top: 8px;">{{ queryResult.trainingReason }}</p>
-                  </div>
-                  <div class="filled-field">
-                    <strong>課前了解：</strong>
-                    <p style="margin-top: 8px;">{{ getPriorKnowledgeText(queryResult.priorKnowledge) }}</p>
-                  </div>
-                </div>
-              </div>
-
-              <!-- 文件審核狀態 -->
-              <div class="card">
-                <h3 style="color: #06b6d4; margin-bottom: 20px; border-bottom: 2px solid #06b6d4; padding-bottom: 8px;" data-od-id="path-0-6-0-0-0-5-6-0">📎 文件審核狀態</h3>
-                <div class="stack" style="gap: 16px;">
-                  <div class="card" style="background: var(--bg); border-left: 4px solid #06b6d4;">
+                  <div class="card" style="background: var(--bg);">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                       <strong>身份證正反面</strong>
-                      <span class="status status-success">{{ queryResult.documents.idCard.status }}</span>
+                      <span class="status" :class="queryResult.documents.idCard.status === '已上傳' ? 'status-success' : 'status-warn'">{{ queryResult.documents.idCard.status }}</span>
                     </div>
-                    <div class="meta" style="margin-bottom: 4px;">檔案：{{ queryResult.documents.idCard.fileName }}</div>
+                    <div class="meta" style="margin-bottom: 4px;">檔案：{{ queryResult.documents.idCard.fileName || '未上傳' }}</div>
                     <div class="meta">AI 審核：{{ queryResult.documents.idCard.aiResult }}</div>
                   </div>
-                  
-                  <div class="card" style="background: var(--bg); border-left: 4px solid #06b6d4;">
+
+                  <div class="card" style="background: var(--bg);">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                       <strong>畢業證書</strong>
-                      <span class="status status-success">{{ queryResult.documents.diploma.status }}</span>
+                      <span class="status" :class="queryResult.documents.diploma.status === '已上傳' ? 'status-success' : 'status-warn'">{{ queryResult.documents.diploma.status }}</span>
                     </div>
-                    <div class="meta" style="margin-bottom: 4px;">檔案：{{ queryResult.documents.diploma.fileName }}</div>
+                    <div class="meta" style="margin-bottom: 4px;">檔案：{{ queryResult.documents.diploma.fileName || '未上傳' }}</div>
                     <div class="meta">AI 審核：{{ queryResult.documents.diploma.aiResult }}</div>
                   </div>
-                  
-                  <div class="card" style="background: var(--bg); border-left: 4px solid #06b6d4;">
+
+                  <div class="card" style="background: var(--bg);">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                      <strong>相關證照</strong>
-                      <span class="status" :class="queryResult.documents.certificates.status === '已上傳' ? 'status-success' : 'status-warn'">{{ queryResult.documents.certificates.status }}</span>
+                      <strong>相關證照（選填）</strong>
+                      <span class="status" :class="queryResult.documents.certificates.status === '已上傳' ? 'status-success' : 'status-muted'">{{ queryResult.documents.certificates.status }}</span>
                     </div>
-                    <div class="meta" style="margin-bottom: 4px;" v-if="queryResult.documents.certificates.fileName">檔案：{{ queryResult.documents.certificates.fileName }}</div>
-                    <div class="meta" style="margin-bottom: 4px;" v-else="">檔案：未上傳</div>
+                    <div class="meta" style="margin-bottom: 4px;">檔案：{{ queryResult.documents.certificates.fileName || '未上傳' }}</div>
                     <div class="meta">AI 審核：{{ queryResult.documents.certificates.aiResult }}</div>
                   </div>
-                  
-                  <div class="card" style="background: var(--bg); border-left: 4px solid #06b6d4;">
+
+                  <div class="card" style="background: var(--bg);">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                      <strong>戶籍謄本</strong>
-                      <span class="status" :class="queryResult.documents.householdRecord.status === '已上傳' ? 'status-success' : 'status-warn'">{{ queryResult.documents.householdRecord.status }}</span>
+                      <strong>戶籍謄本或戶口名簿（選填）</strong>
+                      <span class="status" :class="queryResult.documents.householdRecord.status === '已上傳' ? 'status-success' : 'status-muted'">{{ queryResult.documents.householdRecord.status }}</span>
                     </div>
-                    <div class="meta" style="margin-bottom: 4px;" v-if="queryResult.documents.householdRecord.fileName">檔案：{{ queryResult.documents.householdRecord.fileName }}</div>
-                    <div class="meta" style="margin-bottom: 4px;" v-else="">檔案：未上傳</div>
+                    <div class="meta" style="margin-bottom: 4px;">檔案：{{ queryResult.documents.householdRecord.fileName || '未上傳' }}</div>
                     <div class="meta">AI 審核：{{ queryResult.documents.householdRecord.aiResult }}</div>
                   </div>
                 </div>
               </div>
 
-              <!-- 費用資訊 -->
+              <!-- 報名資訊 -->
               <div class="card">
-                <h3 style="color: #f59e0b; margin-bottom: 20px; border-bottom: 2px solid #f59e0b; padding-bottom: 8px;" data-od-id="path-0-6-0-0-0-5-7-0">💰 費用資訊</h3>
+                <h3 style="margin-bottom: 20px;" data-od-id="path-0-6-0-0-0-5-7-0">報名資訊</h3>
                 <div class="form-grid">
                   <div class="filled-field"><strong>原報名費用：</strong>TWD {{ queryResult.originalFee }}</div>
                   <div class="filled-field"><strong>證照折抵：</strong><span style="color: var(--success);">-TWD {{ queryResult.discount }}</span></div>
                   <div class="filled-field" style="grid-column: 1 / -1; padding-top: 12px; border-top: 1px solid var(--border);">
                     <strong>實際繳費：</strong><span style="color: var(--accent); font-weight: bold; font-size: 20px;">TWD {{ queryResult.fee }}</span>
                   </div>
-                  <div v-if="queryResult.infoSource" class="filled-field"><strong>資訊來源：</strong>{{ queryResult.infoSource }}</div>
-                  <div v-else=""><strong>資訊來源：</strong><span class="meta">未填寫</span></div>
                 </div>
               </div>
 
               <!-- 匯款資訊 -->
-              <div class="card" style="background: color-mix(in oklch, var(--accent) 6%, var(--surface)); border: 2px solid var(--accent);">
-                <h3 style="color: var(--accent); margin-bottom: 20px; border-bottom: 2px solid var(--accent); padding-bottom: 8px;" data-od-id="path-0-6-0-0-0-5-8-0">🏦 匯款資訊</h3>
+              <div class="card" style="background: color-mix(in oklch, var(--accent) 5%, transparent); border: 1px solid color-mix(in oklch, var(--accent) 20%, transparent);">
+                <h4 style="color: var(--accent); margin-bottom: 16px;" data-od-id="path-0-6-0-0-0-5-8-0">🏦 匯款資訊</h4>
                 <div class="form-grid" style="margin-bottom: 20px;">
                   <div class="filled-field"><strong>銀行名稱：</strong>{{ queryResult.bankInfo.bankName }}</div>
                   <div class="filled-field"><strong>戶名：</strong>{{ queryResult.bankInfo.accountName }}</div>
@@ -1784,16 +1792,15 @@
                   <div class="filled-field" style="grid-column: 1 / -1;"><strong>匯款金額：</strong><span style="font-size: 24px; color: var(--accent); font-weight: bold;">TWD {{ queryResult.bankInfo.amount }}</span></div>
                   <div class="filled-field"><strong>繳費期限：</strong><span style="color: var(--danger); font-weight: bold;">{{ queryResult.bankInfo.deadline }}</span></div>
                 </div>
-                <div class="filled-field" style="padding: 16px; background: var(--surface); border-radius: 8px; border-left: 4px solid var(--warn);">
+                <div style="background: color-mix(in oklch, var(--warn) 8%, transparent); border-radius: 6px; padding: 12px; border-left: 3px solid var(--warn); font-size: 14px;">
                   <strong>⚠️ 注意事項：</strong>請於繳費期限內完成匯款，並保留匯款收據以供查驗。
                 </div>
               </div>
 
               <!-- 審核意見 -->
-              <div v-if="queryResult.auditComments" class="card" style="background: color-mix(in oklch, var(--success) 6%, var(--surface)); border: 2px solid var(--success);">
-                <h3 style="color: var(--success); margin-bottom: 20px; border-bottom: 2px solid var(--success); padding-bottom: 8px;" data-od-id="path-0-6-0-0-0-5-9-0">✅ 審核意見</h3>
+              <div v-if="queryResult.auditComments" class="card" style="background: color-mix(in oklch, var(--success) 5%, transparent); border: 1px solid color-mix(in oklch, var(--success) 20%, transparent);">
+                <h4 style="color: var(--success); margin-bottom: 16px;" data-od-id="path-0-6-0-0-0-5-9-0">✅ 審核意見</h4>
                 <div class="stack" style="gap: 12px;">
-                  <div class="filled-field"><strong>審核結果：</strong><span class="badge badge-success">通過</span></div>
                   <div class="filled-field">
                     <strong>審核意見：</strong>
                     <p style="margin-top: 8px;">{{ queryResult.auditComments }}</p>
@@ -1916,40 +1923,52 @@
             name: '王小明',
             courseName: '租賃管理人員專業培訓課程',
             courseType: 'rental',
+            courseTypeLabel: '複訓班',
+            courseClass: '7月班',
             submitDate: '2024/06/08',
             status: 'pending',
             statusText: '待審核',
-            statusClass: 'status-warn'
+            statusClass: 'status-warn',
+            fee: '3,500'
           },
           {
             id: 'REG-2024-0605-003',
             name: '李小華',
             courseName: '不動產營業員培訓課程',
             courseType: 'property',
+            courseTypeLabel: '初訓班',
+            courseClass: '6月2班',
             submitDate: '2024/06/05',
             status: 'approved',
             statusText: '已通過',
-            statusClass: 'status-success'
+            statusClass: 'status-success',
+            fee: '4,000'
           },
           {
             id: 'REG-2024-0601-002',
             name: '張大明',
             courseName: '租賃管理人員專業培訓課程',
             courseType: 'rental',
+            courseTypeLabel: '複訓班',
+            courseClass: '7月班',
             submitDate: '2024/06/01',
             status: 'rejected',
             statusText: '未通過',
-            statusClass: 'status-danger'
+            statusClass: 'status-danger',
+            fee: '3,500'
           },
           {
             id: 'REG-2024-0528-005',
             name: '陳美玲',
             courseName: '不動產經紀人培訓課程',
             courseType: 'agent',
+            courseTypeLabel: '初訓班',
+            courseClass: '7月假日班',
             submitDate: '2024/05/28',
             status: 'approved',
             statusText: '已通過',
-            statusClass: 'status-success'
+            statusClass: 'status-success',
+            fee: '3,000'
           }
         ]);
 
@@ -1962,6 +1981,16 @@
           if (savedFormData) {
             const formData = JSON.parse(savedFormData);
             if (formData.name || formData.courseType) {
+              // 班次標籤對照
+              const courseClassLabels = {
+                'retrain-july': '7月班',
+                'initial-june2': '6月2班',
+                'initial-june3': '6月3班',
+                'initial-july-weekend': '7月假日班',
+                'initial-july1': '7月1班',
+                'initial-july2': '7月2班',
+                'initial-july3': '7月3班'
+              };
               list = [{
                 id: '草稿',
                 name: formData.name || '未填寫',
@@ -1969,10 +1998,16 @@
                            formData.courseType === 'property' ? '不動產營業員培訓課程' :
                            formData.courseType === 'agent' ? '不動產經紀人培訓課程' : '未選擇課程',
                 courseType: formData.courseType || '',
+                courseTypeLabel: formData.courseType === 'retrain' ? '複訓班' :
+                                formData.courseType === 'initial' ? '初訓班' : '未選擇',
+                courseClass: formData.courseClass ? courseClassLabels[formData.courseClass] || '未選擇' : '未選擇',
                 submitDate: '尚未提交',
                 status: 'draft',
                 statusText: '草稿',
-                statusClass: 'status-muted'
+                statusClass: 'status-muted',
+                fee: formData.courseType === 'rental' ? '3,500' :
+                     formData.courseType === 'property' ? '4,000' :
+                     formData.courseType === 'agent' ? '3,000' : '—'
               }, ...list];
             }
           }
@@ -2012,10 +2047,16 @@
         const generateMockQueryResult = (reg) => {
           return {
             registrationId: reg.id,
+            // 課程資訊（從報名表來）
+            courseType: reg.courseType === 'rental' ? '租賃管理' : reg.courseType === 'property' ? '不動產營業員' : '不動產經紀人',
+            courseClass: '複訓7月班',
             courseTime: '2024/07/01 - 2024/07/15',
-            occupation: '不動產業',
-            trainingReason: '職務需求',
-            priorKnowledge: 'partial',
+            occupation: '02.包租代管從業人員',
+            trainingReason: '職務/升遷需求',
+            trainingReasonOther: '',
+            priorKnowledge: 'mostly-understand',
+            infoSource: '官方網站',
+            // 個人基本資料
             name: reg.name,
             englishName: reg.name === '王小明' ? 'WANG XIAO MING' : '',
             gender: '男',
@@ -2024,24 +2065,28 @@
             birthYear: 79,
             birthMonth: 1,
             birthDay: 15,
+            // 工作資訊
             company: '台北房屋仲介公司',
             jobTitle: '業務專員',
+            // 聯絡資訊
             registeredAddress: '台北市信義區松仁路100號',
             mailingAddress: '同戶籍地址',
             companyPhone: '02-12345678',
             homePhone: '',
             mobile: '0912-345-678',
             email: 'test@example.com',
+            // 報名資訊
             fee: '3,500',
             originalFee: '3,500',
             discount: '0',
-            infoSource: '網路搜尋',
+            // 文件上傳
             documents: {
               idCard: { status: '已上傳', fileName: 'id_card.jpg', aiResult: '審核通過', aiStatus: 'success' },
               diploma: { status: '已上傳', fileName: 'diploma.pdf', aiResult: '審核通過', aiStatus: 'success' },
-              certificates: { status: reg.status === 'approved' ? '已上傳' : '未上傳', fileName: reg.status === 'approved' ? 'cert.pdf' : '', aiResult: reg.status === 'approved' ? '審核通過' : '待上傳', aiStatus: reg.status === 'approved' ? 'success' : 'pending' },
-              householdRecord: { status: '未上傳', fileName: '', aiResult: '待上傳', aiStatus: 'pending' }
+              certificates: { status: reg.status === 'approved' ? '已上傳' : '未上傳', fileName: reg.status === 'approved' ? 'cert.pdf' : '', aiResult: reg.status === 'approved' ? '審核通過' : '選填，未上傳', aiStatus: reg.status === 'approved' ? 'success' : 'pending' },
+              householdRecord: { status: '未上傳', fileName: '', aiResult: '選填，未上傳', aiStatus: 'pending' }
             },
+            // 審核狀態
             status: reg.statusText,
             statusClass: reg.statusClass,
             auditStatus: reg.status === 'approved' ? '已通過' : reg.status === 'rejected' ? '未通過' : '審核中',
@@ -2050,6 +2095,7 @@
                           reg.status === 'rejected' ? '身份證件資料不清晰，請重新上傳。' : '審核中，請耐心等候。',
             submittedAt: reg.submitDate + ' 14:30:22',
             reviewedAt: reg.status !== 'pending' ? reg.submitDate.replace(/(\d+)\/(\d+)$/, (m, m1, m2) => m1 + '/' + (parseInt(m2) + 2)) + ' 09:15:00' : '審核中',
+            // 匯款資訊
             bankInfo: {
               bankName: '台灣銀行 信義分行',
               accountName: '租賃管理培訓中心',
@@ -2060,13 +2106,14 @@
               deadline: '2024/06/30',
               transferCode: 'TRF-' + reg.id.split('-').pop()
             },
+            // 課程詳細資訊（系統自動帶入）
             courseDetails: {
               courseName: reg.courseName,
-              instructor: '張教授、李博士',
-              location: '台北市大安區復興南路一段390號3樓',
-              duration: '30 小時',
-              schedule: '每週六、日 09:00-16:00',
-              materials: '租賃管理實務手冊、法規彙編、課程講義'
+              location: '新北租賃公會',
+              dates: '115年7月1日(三)、2日(四)、3日(五)',
+              time: '09:00-18:00',
+              examDate: '115年7月6日(一)',
+              examTime: '下午13:00~16:00'
             }
           };
         };
@@ -2384,6 +2431,15 @@
           return options[value] || value;
         };
 
+        // 輔助函數：獲取課程類型顯示文字
+        const getCourseTypeText = (courseType) => {
+          const typeOptions = {
+            'retrain': '複訓班',
+            'initial': '初訓班'
+          };
+          return typeOptions[courseType] || courseType || '未選擇';
+        };
+
         // 輔助函數：獲取課程時間顯示文字
         const getCourseTimeText = (courseClass) => {
           const courseOptions = {
@@ -2515,13 +2571,17 @@
             // 使用用戶填寫的真實資料
             queryResult.value = {
               registrationId: '草稿資料 (尚未提交)',
-              
-              // 課程資訊
+
+              // 課程資訊（從報名表來）
+              courseType: getCourseTypeText(formData.courseType),
+              courseClass: getCourseTimeText(formData.courseClass),
               courseTime: getCourseTimeText(formData.courseClass),
               occupation: getOccupationText(formData.occupation),
-              trainingReason: formData.trainingReason === 'other' ? ('其他：' + (formData.trainingReasonOther || '')) : (formData.trainingReason || '未填寫'),
+              trainingReason: formData.trainingReason === 'other' ? '其他' : (formData.trainingReason || '未填寫'),
+              trainingReasonOther: formData.trainingReason === 'other' ? formData.trainingReasonOther : '',
               priorKnowledge: formData.priorKnowledge || '',
-              
+              infoSource: getInfoSourceText(formData.infoSource),
+
               // 個人基本資料
               name: formData.name || '未填寫',
               englishName: formData.englishName || '',
@@ -2548,8 +2608,7 @@
               fee: '3,500',
               originalFee: '3,500',
               discount: '0',
-              infoSource: getInfoSourceText(formData.infoSource),
-              
+
               // 文件上傳狀態 (顯示為草稿狀態)
               documents: {
                 idCard: { 
@@ -2601,14 +2660,21 @@
                 transferCode: '提交後產生'
               },
               
-              // 課程資訊
-              courseDetails: {
+              // 課程詳細資訊（系統自動帶入）
+              courseDetails: formData.courseClass && courseDetailsData[formData.courseClass] ? {
                 courseName: '租賃管理人員專業培訓課程',
-                instructor: '提交後安排',
-                location: formData.courseClass ? getCourseLocation(formData.courseClass) : '提交後確認',
-                duration: '32小時 (4天)',
-                schedule: '提交後確認',
-                materials: '講義、法規手冊、實務案例集'
+                location: courseDetailsData[formData.courseClass].location,
+                dates: courseDetailsData[formData.courseClass].dates,
+                time: courseDetailsData[formData.courseClass].time,
+                examDate: courseDetailsData[formData.courseClass].examDate,
+                examTime: courseDetailsData[formData.courseClass].examTime
+              } : {
+                courseName: '租賃管理人員專業培訓課程',
+                location: '提交後確認',
+                dates: '提交後確認',
+                time: '提交後確認',
+                examDate: '提交後確認',
+                examTime: '提交後確認'
               }
             };
             
@@ -2618,101 +2684,103 @@
           // 如果沒有草稿資料，顯示預設假數據
           queryResult.value = {
             registrationId: 'REG20240115001',
-            
-            // 課程資訊
-            courseTime: '上午班 (09:00-12:00)',
-            occupation: '物業管理人員',
+
+            // 課程資訊（從報名表來）
+            courseType: '複訓班',
+            courseClass: '複訓7月班',
+            courseTime: '複訓7月班',
+            occupation: '02.包租代管從業人員',
             trainingReason: '職務/升遷需求',
             trainingReasonOther: '',
             priorKnowledge: 'mostly-understand',
-            
+            infoSource: '官方網站',
+
             // 個人基本資料
             name: '王小明',
             englishName: 'WANG XIAO MING',
             gender: '男',
             idNumber: 'A123456789',
-            education: '學士',
+            education: '大學',
             birthYear: 85,
             birthMonth: 3,
             birthDay: 15,
-            
+
             // 工作資訊
             company: '台北市住宅管理有限公司',
             jobTitle: '物業管理專員',
-            
+
             // 聯絡資訊
             registeredAddress: '台北市大安區信義路四段1號5樓之1，大安里13鄰',
             mailingAddress: '同戶籍地址',
-            companyPhone: '',
+            companyPhone: '02-12345678',
             homePhone: '',
             mobile: '0912345678',
             email: 'wang.xiaoming@example.com',
-            
+
             // 報名資訊
             fee: '3,500',
             originalFee: '3,500',
             discount: '0',
-            infoSource: '',
-            
+
             // 文件上傳狀態
             documents: {
-              idCard: { 
-                status: '已上傳', 
+              idCard: {
+                status: '已上傳',
                 fileName: '身分證正反面.jpg',
                 aiResult: 'AI 審核通過 - 資料與填寫內容一致',
                 aiStatus: 'success'
               },
-              diploma: { 
-                status: '已上傳', 
+              diploma: {
+                status: '已上傳',
                 fileName: '學士學位證書.pdf',
                 aiResult: 'AI 審核通過 - 學歷驗證通過',
                 aiStatus: 'success'
               },
-              certificates: { 
-                status: '未上傳', 
+              certificates: {
+                status: '未上傳',
                 fileName: '',
-                aiResult: '未上傳相關證照',
+                aiResult: '選填，未上傳',
                 aiStatus: 'pending'
               },
-              householdRecord: { 
-                status: '未上傳', 
+              householdRecord: {
+                status: '未上傳',
                 fileName: '',
-                aiResult: '未上傳戶籍謄本（無改名情況）',
+                aiResult: '選填，未上傳',
                 aiStatus: 'pending'
               }
             },
-            
+
             // 審核狀態
             status: '審核通過',
             statusClass: 'status-success',
             auditStatus: '已完成審核',
             auditStatusClass: 'status-success',
             auditComments: '恭喜！您的報名申請已通過審核，所有文件都已驗證完成。',
-            
+
             // 時間記錄
             submittedAt: '2024-01-15 14:30:25',
             reviewedAt: '2024-01-16 10:15:30',
-            
+
             // 匯款資訊
             bankInfo: {
               bankName: '台灣銀行 信義分行',
               accountName: '租賃管理培訓中心',
               accountNumber: '123-456-789012',
-              amount: '3,000',
+              amount: '3,500',
               originalAmount: '3,500',
-              discount: '證照折抵 -500',
+              discount: '無證照折抵',
               deadline: '2024-01-25',
               transferCode: 'TRN202401150001'
             },
-            
-            // 課程資訊
+
+            // 課程詳細資訊（系統自動帶入）
             courseDetails: {
               courseName: '租賃管理人員專業培訓課程',
-              instructor: '張教授',
-              location: '台北市信義區松仁路100號 5樓',
-              duration: '32小時 (4天)',
-              schedule: '每週六 09:00-17:00',
-              materials: '講義、法規手冊、實務案例集'
+              location: '新北租賃公會',
+              dates: '115年7月1日(三)、2日(四)、3日(五)',
+              time: '09:00-18:00',
+              examDate: '115年7月6日(一)',
+              examTime: '下午13:00~16:00'
             }
           };
         };
@@ -2757,6 +2825,7 @@
           updateCourseDetails,
           copyRegisteredAddress,
           getPriorKnowledgeText,
+          getCourseTypeText,
           getCourseTimeText,
           getOccupationText,
           getEducationText,
