@@ -888,6 +888,118 @@
       color: var(--fg);
       border-color: var(--fg);
     }
+
+    /* Permission item with expand indicator */
+    .permission-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .permission-expand {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    /* Important notice section */
+    .important-notice {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+    .important-notice h4 {
+      font-size: 14px;
+      font-weight: 600;
+      margin: 0 0 12px 0;
+      color: var(--fg);
+    }
+    .important-notice ol {
+      margin: 0;
+      padding-left: 20px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    .important-notice li {
+      margin-bottom: 8px;
+    }
+
+    /* LINE Add Friend Modal */
+    .line-add-friend-modal {
+      text-align: center;
+    }
+    .line-logo-header {
+      padding: 24px;
+      background: var(--surface);
+    }
+    .line-logo-text {
+      font-size: 32px;
+      font-weight: 700;
+      color: #00c300;
+      letter-spacing: 2px;
+    }
+    .line-add-friend-content {
+      padding: 60px 24px 40px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 240px;
+    }
+    .bot-avatar {
+      width: 72px;
+      height: 72px;
+      background: #00c300;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+    }
+    .bot-avatar-icon {
+      background: white;
+      width: 48px;
+      height: 48px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .bot-info {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 16px;
+      color: var(--fg);
+    }
+    .bot-badge {
+      color: #00c300;
+      font-size: 10px;
+    }
+    .bot-name-text {
+      font-weight: 500;
+    }
+    .line-add-friend-footer {
+      padding: 16px 24px 24px;
+      text-align: center;
+    }
+    .line-footer-links {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .line-footer-links a {
+      color: var(--muted);
+      text-decoration: none;
+    }
+    .line-footer-links a:hover {
+      text-decoration: underline;
+    }
+    .line-footer-links span {
+      margin: 0 8px;
+    }
+    .line-copyright {
+      font-size: 11px;
+      color: var(--muted);
+    }
   </style>
 <style data-od-tweaks-bridge-style="">
 [data-od-tweaks-hidden] .tw-panel {
@@ -1199,39 +1311,68 @@
               <!-- Personal Information -->
               <div class="card">
                 <h3 style="margin-bottom: 20px;" data-od-id="path-0-4-0-0-0-4-1-0">個人基本資料</h3>
+
+                <!-- 文件上傳（移到前面） -->
+                <div class="stack" style="gap: 24px; margin-bottom: 24px; padding-bottom: 24px; border-bottom: 1px solid var(--border);">
+                  <div class="field">
+                    <div class="field">
+                      <label class="required">身份證正反面(AI辨識後自動填寫)</label>
+                      <div class="file-upload" @click="triggerFileUpload('idCard')" @dragover.prevent="" @drop="handleFileDrop($event, 'idCard')">
+                        <div v-if="!uploadedFiles.idCard">
+                          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin: 0 auto 8px;">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14,2 14,8 20,8"></polyline>
+                          </svg>
+                          <p>點擊上傳或拖拉檔案至此</p>
+                          <p class="meta">支援 JPG、PNG 格式</p>
+                        </div>
+                        <div v-else="" class="status status-success">
+                          ✓ {{ uploadedFiles.idCard.name }}
+                        </div>
+                      </div>
+                      <div v-if="aiResults.idCard" class="status" :class="aiResults.idCard.status">
+                        {{ aiResults.idCard.message }}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 自動填寫的基本資料欄位 -->
                 <div class="form-grid">
-                  <div class="field">
-                    <label class="required">姓名</label>
-                    <input v-model="form.name" type="text" class="input" required="">
+                  <div class="field" style="grid-column: 1 / -1;">
+                    <div style="display: flex; align-items: flex-end; gap: 16px;">
+                      <div style="flex: 1;">
+                        <label class="required">姓名</label>
+                        <input v-model="form.name" type="text" class="input" required="" style="cursor: text;">
+                      </div>
+                      <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 11px;">
+                        <input type="checkbox" v-model="form.nameChanged" class="checkbox" style="width: 18px; height: 18px; cursor: pointer;">
+                        <label style="cursor: pointer; user-select: none; white-space: nowrap;">是否改過姓名</label>
+                      </div>
+                    </div>
                   </div>
-                  <div class="field">
-                    <label class="required">英文護照名</label>
-                    <input v-model="form.englishName" type="text" class="input">
+
+                  <div v-if="form.nameChanged" class="field" style="grid-column: 1 / -1; border: 1px solid var(--accent); border-radius: var(--radius); padding: 16px; background: color-mix(in oklch, var(--accent) 5%, transparent);">
+                    <label class="required" style="color: var(--accent); font-weight: 600; display: block; margin-bottom: 12px;">⚠️ 戶籍謄本或戶口名簿 (因改過姓名，此項為必填)</label>
+                    <div class="file-upload" @click="triggerFileUpload('household')" @dragover.prevent="" @drop="handleFileDrop($event, 'household')">
+                      <div v-if="!uploadedFiles.household">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin: 0 auto 8px;">
+                          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                          <polyline points="14,2 14,8 20,8"></polyline>
+                        </svg>
+                        <p>點擊上傳或拖拉檔案至此</p>
+                        <p class="meta">用於驗證改名後的身份資訊</p>
+                      </div>
+                      <div v-else="" class="status status-success">
+                        ✓ {{ uploadedFiles.household.name }}
+                      </div>
+                    </div>
+                    <div v-if="aiResults.household" class="status" :class="aiResults.household.status">
+                      {{ aiResults.household.message }}
+                    </div>
                   </div>
-                  <div class="field">
-                    <label class="required">性別</label>
-                    <select v-model="form.gender" class="select" required="">
-                      <option value="">請選擇</option>
-                      <option value="male">男</option>
-                      <option value="female">女</option>
-                    </select>
-                  </div>
-                  <div class="field">
-                    <label class="required">身份證字號</label>
-                    <input v-model="form.idNumber" type="text" class="input" pattern="[A-Z][12][0-9]{8}" required="">
-                  </div>
-                  <div class="field">
-                    <label class="required">學歷</label>
-                    <select v-model="form.education" class="select" required="">
-                      <option value="">請選擇</option>
-                      <option value="college">專科</option>
-                      <option value="high-school">高中</option>
-                      <option value="vocational">高職</option>
-                      <option value="bachelor">大學</option>
-                      <option value="master">碩士</option>
-                    </select>
-                  </div>
-                  <div class="field">
+
+                  <div class="field" style="grid-column: 1 / -1;">
                     <label class="required">出生年月日 (民國)</label>
                     <div style="display: flex; gap: 8px; align-items: center;">
                       <select v-model="form.birthYear" class="select" style="flex: 1;" required="">
@@ -1251,20 +1392,143 @@
                       <span>日</span>
                     </div>
                   </div>
+
+                  <div class="field">
+                    <label class="required">英文護照名</label>
+                    <input v-model="form.englishName" type="text" class="input">
+                  </div>
+                  <div class="field">
+                    <label class="required">性別</label>
+                    <select v-model="form.gender" class="select" required="" style="cursor: pointer;">
+                      <option value="">請選擇</option>
+                      <option value="male">男</option>
+                      <option value="female">女</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label class="required">身份證字號</label>
+                    <input v-model="form.idNumber" type="text" class="input" pattern="[A-Z][12][0-9]{8}" required="" style="cursor: text;">
+                  </div>
+                </div>
+
+                <!-- 戶籍地址 & 通訊地址 -->
+                <div style="margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--border);">
+                  <div class="field">
+                    <label class="required">戶籍地址</label>
+                    <div class="address-row" style="display: flex; gap: 12px;">
+                      <select v-model="form.registeredAddressCity" class="select" style="flex: 0 0 120px;">
+                        <option value="">選擇縣市</option>
+                        <option value="台北市">台北市</option>
+                        <option value="新北市">新北市</option>
+                        <option value="桃園市">桃園市</option>
+                        <option value="台中市">台中市</option>
+                        <option value="台南市">台南市</option>
+                        <option value="高雄市">高雄市</option>
+                        <option value="基隆市">基隆市</option>
+                        <option value="新竹市">新竹市</option>
+                        <option value="新竹縣">新竹縣</option>
+                        <option value="苗栗縣">苗栗縣</option>
+                        <option value="彰化縣">彰化縣</option>
+                        <option value="南投縣">南投縣</option>
+                        <option value="雲林縣">雲林縣</option>
+                        <option value="嘉義市">嘉義市</option>
+                        <option value="嘉義縣">嘉義縣</option>
+                        <option value="屏東縣">屏東縣</option>
+                        <option value="宜蘭縣">宜蘭縣</option>
+                        <option value="花蓮縣">花蓮縣</option>
+                        <option value="台東縣">台東縣</option>
+                        <option value="澎湖縣">澎湖縣</option>
+                        <option value="金門縣">金門縣</option>
+                        <option value="連江縣">連江縣</option>
+                      </select>
+                      <select v-model="form.registeredAddressDistrict" class="select" style="flex: 0 0 120px;">
+                        <option value="">選擇區域</option>
+                      </select>
+                      <input v-model="form.registeredAddressDetail" type="text" class="input" style="flex: 1;" placeholder="詳細地址 + 里鄰，例：信義路四段1號5樓之1，大安里13鄰">
+                    </div>
+                  </div>
+                  <div class="field" style="margin-top: 16px;">
+                    <label class="required" style="display: flex; align-items: center; gap: 12px;">
+                      通訊地址
+                      <label style="display: flex; align-items: center; gap: 6px; font-weight: 400; font-size: 14px; cursor: pointer;">
+                        <input type="checkbox" v-model="form.sameAsRegistered" @change="copyRegisteredAddress" style="width: 16px; height: 16px; cursor: pointer;">
+                        同戶籍地址
+                      </label>
+                    </label>
+                    <div class="address-row" style="display: flex; gap: 12px;">
+                      <select v-model="form.mailingAddressCity" class="select" style="flex: 0 0 120px;" :disabled="form.sameAsRegistered">
+                        <option value="">選擇縣市</option>
+                        <option value="台北市">台北市</option>
+                        <option value="新北市">新北市</option>
+                        <option value="桃園市">桃園市</option>
+                        <option value="台中市">台中市</option>
+                        <option value="台南市">台南市</option>
+                        <option value="高雄市">高雄市</option>
+                        <option value="基隆市">基隆市</option>
+                        <option value="新竹市">新竹市</option>
+                        <option value="新竹縣">新竹縣</option>
+                        <option value="苗栗縣">苗栗縣</option>
+                        <option value="彰化縣">彰化縣</option>
+                        <option value="南投縣">南投縣</option>
+                        <option value="雲林縣">雲林縣</option>
+                        <option value="嘉義市">嘉義市</option>
+                        <option value="嘉義縣">嘉義縣</option>
+                        <option value="屏東縣">屏東縣</option>
+                        <option value="宜蘭縣">宜蘭縣</option>
+                        <option value="花蓮縣">花蓮縣</option>
+                        <option value="台東縣">台東縣</option>
+                        <option value="澎湖縣">澎湖縣</option>
+                        <option value="金門縣">金門縣</option>
+                        <option value="連江縣">連江縣</option>
+                      </select>
+                      <select v-model="form.mailingAddressDistrict" class="select" style="flex: 0 0 120px;" :disabled="form.sameAsRegistered">
+                        <option value="">選擇區域</option>
+                      </select>
+                      <input v-model="form.mailingAddressDetail" type="text" class="input" style="flex: 1;" placeholder="詳細地址" :disabled="form.sameAsRegistered">
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              <!-- Work Information -->
+              <!-- Education -->
               <div class="card">
-                <h3 style="margin-bottom: 20px;" data-od-id="path-0-4-0-0-0-4-2-0">工作資訊</h3>
-                <div class="form-grid">
-                  <div class="field">
-                    <label class="required">服務單位</label>
-                    <input v-model="form.company" type="text" class="input" required="">
+                <h3 style="margin-bottom: 20px;">學歷</h3>
+
+                <!-- 畢業證書上傳 -->
+                <div class="field">
+                  <label class="required">畢業證書(AI辨識後自動填寫)</label>
+                  <div class="file-upload" @click="triggerFileUpload('diploma')" @dragover.prevent="" @drop="handleFileDrop($event, 'diploma')">
+                    <div v-if="!uploadedFiles.diploma">
+                      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin: 0 auto 8px;">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14,2 14,8 20,8"></polyline>
+                      </svg>
+                      <p>點擊上傳或拖拉檔案至此</p>
+                      <p class="meta">支援 JPG、PNG 格式</p>
+                    </div>
+                    <div v-else="" class="status status-success">
+                      ✓ {{ uploadedFiles.diploma.name }}
+                    </div>
                   </div>
-                  <div class="field">
-                    <label class="required">職稱</label>
-                    <input v-model="form.jobTitle" type="text" class="input" required="">
+                  <div v-if="aiResults.diploma" class="status" :class="aiResults.diploma.status">
+                    {{ aiResults.diploma.message }}
+                  </div>
+                </div>
+
+                <!-- 學歷選擇 -->
+                <div style="margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--border);">
+                  <div class="form-grid">
+                    <div class="field">
+                      <label class="required">學歷</label>
+                      <select v-model="form.education" class="select" required="" style="cursor: pointer;">
+                        <option value="">請選擇</option>
+                        <option value="college">專科</option>
+                        <option value="high-school">高中</option>
+                        <option value="vocational">高職</option>
+                        <option value="bachelor">大學</option>
+                        <option value="master">碩士</option>
+                      </select>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1272,80 +1536,6 @@
               <!-- Contact Information -->
               <div class="card">
                 <h3 style="margin-bottom: 20px;" data-od-id="path-0-4-0-0-0-4-3-0">聯絡資訊</h3>
-                <div class="field">
-                  <label class="required">戶籍地址 (鄰/里要填)</label>
-                  <div class="address-row" style="display: flex; gap: 12px;">
-                    <select v-model="form.registeredAddressCity" class="select" style="flex: 0 0 120px;">
-                      <option value="">選擇縣市</option>
-                      <option value="台北市">台北市</option>
-                      <option value="新北市">新北市</option>
-                      <option value="桃園市">桃園市</option>
-                      <option value="台中市">台中市</option>
-                      <option value="台南市">台南市</option>
-                      <option value="高雄市">高雄市</option>
-                      <option value="基隆市">基隆市</option>
-                      <option value="新竹市">新竹市</option>
-                      <option value="新竹縣">新竹縣</option>
-                      <option value="苗栗縣">苗栗縣</option>
-                      <option value="彰化縣">彰化縣</option>
-                      <option value="南投縣">南投縣</option>
-                      <option value="雲林縣">雲林縣</option>
-                      <option value="嘉義市">嘉義市</option>
-                      <option value="嘉義縣">嘉義縣</option>
-                      <option value="屏東縣">屏東縣</option>
-                      <option value="宜蘭縣">宜蘭縣</option>
-                      <option value="花蓮縣">花蓮縣</option>
-                      <option value="台東縣">台東縣</option>
-                      <option value="澎湖縣">澎湖縣</option>
-                      <option value="金門縣">金門縣</option>
-                      <option value="連江縣">連江縣</option>
-                    </select>
-                    <select v-model="form.registeredAddressDistrict" class="select" style="flex: 0 0 120px;">
-                      <option value="">選擇區域</option>
-                    </select>
-                    <input v-model="form.registeredAddressDetail" type="text" class="input" style="flex: 1;" placeholder="詳細地址 + 里鄰，例：信義路四段1號5樓之1，大安里13鄰">
-                  </div>
-                </div>
-                <div class="field">
-                  <label class="required" style="display: flex; align-items: center; gap: 12px;">
-                    通訊地址
-                    <label style="display: flex; align-items: center; gap: 6px; font-weight: 400; font-size: 14px; cursor: pointer;">
-                      <input type="checkbox" v-model="form.sameAsRegistered" @change="copyRegisteredAddress" style="width: 16px; height: 16px; cursor: pointer;">
-                      同戶籍地址
-                    </label>
-                  </label>
-                  <div class="address-row" style="display: flex; gap: 12px;">
-                    <select v-model="form.mailingAddressCity" class="select" style="flex: 0 0 120px;" :disabled="form.sameAsRegistered">
-                      <option value="">選擇縣市</option>
-                      <option value="台北市">台北市</option>
-                      <option value="新北市">新北市</option>
-                      <option value="桃園市">桃園市</option>
-                      <option value="台中市">台中市</option>
-                      <option value="台南市">台南市</option>
-                      <option value="高雄市">高雄市</option>
-                      <option value="基隆市">基隆市</option>
-                      <option value="新竹市">新竹市</option>
-                      <option value="新竹縣">新竹縣</option>
-                      <option value="苗栗縣">苗栗縣</option>
-                      <option value="彰化縣">彰化縣</option>
-                      <option value="南投縣">南投縣</option>
-                      <option value="雲林縣">雲林縣</option>
-                      <option value="嘉義市">嘉義市</option>
-                      <option value="嘉義縣">嘉義縣</option>
-                      <option value="屏東縣">屏東縣</option>
-                      <option value="宜蘭縣">宜蘭縣</option>
-                      <option value="花蓮縣">花蓮縣</option>
-                      <option value="台東縣">台東縣</option>
-                      <option value="澎湖縣">澎湖縣</option>
-                      <option value="金門縣">金門縣</option>
-                      <option value="連江縣">連江縣</option>
-                    </select>
-                    <select v-model="form.mailingAddressDistrict" class="select" style="flex: 0 0 120px;" :disabled="form.sameAsRegistered">
-                      <option value="">選擇區域</option>
-                    </select>
-                    <input v-model="form.mailingAddressDetail" type="text" class="input" style="flex: 1;" placeholder="詳細地址" :disabled="form.sameAsRegistered">
-                  </div>
-                </div>
                 <div class="form-grid">
                   <div class="field">
                     <label class="required">公司電話</label>
@@ -1366,107 +1556,103 @@
                 </div>
               </div>
 
-
-              <!-- File Upload Section -->
+              <!-- Work Information -->
               <div class="card">
-                <h3 style="margin-bottom: 20px;" data-od-id="path-0-4-0-0-0-4-4-0">文件上傳</h3>
-                <div class="stack" style="gap: 24px;">
-                  
+                <h3 style="margin-bottom: 20px;" data-od-id="path-0-4-0-0-0-4-2-0">工作資訊</h3>
+                <div class="form-grid">
                   <div class="field">
-                    <label class="required">身份證正反面</label>
-                    <div class="file-upload" @click="triggerFileUpload('idCard')" @dragover.prevent="" @drop="handleFileDrop($event, 'idCard')">
-                      <div v-if="!uploadedFiles.idCard">
-                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin: 0 auto 8px;">
-                          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                          <polyline points="14,2 14,8 20,8"></polyline>
-                        </svg>
-                        <p>點擊上傳或拖拉檔案至此</p>
-                        <p class="meta">支援 JPG、PNG、PDF 格式</p>
-                      </div>
-                      <div v-else="" class="status status-success">
-                        ✓ {{ uploadedFiles.idCard.name }}
-                      </div>
-                    </div>
-                    <div v-if="aiResults.idCard" class="status" :class="aiResults.idCard.status">
-                      {{ aiResults.idCard.message }}
-                    </div>
+                    <label class="required">服務單位</label>
+                    <input v-model="form.company" type="text" class="input" required="">
                   </div>
-
                   <div class="field">
-                    <label class="required">畢業證書</label>
-                    <div class="file-upload" @click="triggerFileUpload('diploma')" @dragover.prevent="" @drop="handleFileDrop($event, 'diploma')">
-                      <div v-if="!uploadedFiles.diploma">
-                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin: 0 auto 8px;">
-                          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                          <polyline points="14,2 14,8 20,8"></polyline>
-                        </svg>
-                        <p>點擊上傳或拖拉檔案至此</p>
-                        <p class="meta">AI 將判斷學歷及需要補交的文件</p>
-                      </div>
-                      <div v-else="" class="status status-success">
-                        ✓ {{ uploadedFiles.diploma.name }}
-                      </div>
-                    </div>
-                    <div v-if="aiResults.diploma" class="status" :class="aiResults.diploma.status">
-                      {{ aiResults.diploma.message }}
-                    </div>
+                    <label class="required">職稱</label>
+                    <input v-model="form.jobTitle" type="text" class="input" required="">
                   </div>
-
-                  <div class="field">
-                    <label>相關證照 (選填)</label>
-                    <div class="file-upload" @click="triggerFileUpload('certificates')" @dragover.prevent="" @drop="handleFileDrop($event, 'certificates')">
-                      <div v-if="!uploadedFiles.certificates">
-                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin: 0 auto 8px;">
-                          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                          <polyline points="14,2 14,8 20,8"></polyline>
-                        </svg>
-                        <p>點擊上傳或拖拉檔案至此</p>
-                        <p class="meta">AI 將判斷可折抵課程時數/金額</p>
-                      </div>
-                      <div v-else="" class="status status-success">
-                        ✓ {{ uploadedFiles.certificates.name }}
-                      </div>
-                    </div>
-                    <div v-if="aiResults.certificates" class="status" :class="aiResults.certificates.status">
-                      {{ aiResults.certificates.message }}
-                    </div>
-                  </div>
-
-                  <div class="field">
-                    <label>戶籍謄本或戶口名簿 (選填，僅改名者需要)</label>
-                    <div class="file-upload" @click="triggerFileUpload('household')" @dragover.prevent="" @drop="handleFileDrop($event, 'household')">
-                      <div v-if="!uploadedFiles.household">
-                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin: 0 auto 8px;">
-                          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                          <polyline points="14,2 14,8 20,8"></polyline>
-                        </svg>
-                        <p>點擊上傳或拖拉檔案至此</p>
-                        <p class="meta">僅改名者需要上傳</p>
-                      </div>
-                      <div v-else="" class="status status-success">
-                        ✓ {{ uploadedFiles.household.name }}
-                      </div>
-                    </div>
-                    <div v-if="aiResults.household" class="status" :class="aiResults.household.status">
-                      {{ aiResults.household.message }}
-                    </div>
-                  </div>
-
                 </div>
               </div>
 
-              <!-- 報名資訊 -->
+
+              <!-- 相關證照上傳 & 報名資訊 (合并) -->
               <div class="card">
-                <h3 style="margin-bottom: 20px;" data-od-id="path-0-4-0-0-0-4-5-0">報名資訊</h3>
-                <div class="form-grid">
-                  <div class="field">
-                    <label>報名費用</label>
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                      <span class="meta">TWD </span>
-                      <input v-model="calculatedFee" type="text" class="input num" readonly="" style="background: var(--bg); font-weight: 600;">
+                <h3 style="margin-bottom: 20px;" data-od-id="path-0-4-0-0-0-4-5-0">相關證照上傳 &amp; 報名資訊</h3>
+
+                <!-- 相關證照上傳區域 -->
+                <div style="margin-bottom: 32px; padding-bottom: 32px; border-bottom: 1px solid var(--border);">
+                  <label style="display: block; margin-bottom: 16px; font-weight: 600;">📜 相關證照 (可折抵課程費用)</label>
+                  <div class="stack" style="gap: 16px;">
+
+                    <div class="field">
+                      <label>證照 1</label>
+                      <div class="file-upload" @click="triggerFileUpload('certificate1')" @dragover.prevent="" @drop="handleFileDrop($event, 'certificate1')">
+                        <div v-if="!uploadedFiles.certificate1">
+                          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin: 0 auto 8px;">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14,2 14,8 20,8"></polyline>
+                          </svg>
+                          <p>點擊上傳或拖拉檔案至此</p>
+                          <p class="meta">JPG、PNG 格式</p>
+                        </div>
+                        <div v-else="" class="status status-success">
+                          ✓ {{ uploadedFiles.certificate1.name }}
+                        </div>
+                      </div>
+                      <div v-if="aiResults.certificate1" class="status" :class="aiResults.certificate1.status">
+                        {{ aiResults.certificate1.message }}
+                      </div>
                     </div>
+
+                    <div class="field">
+                      <label>證照 2</label>
+                      <div class="file-upload" @click="triggerFileUpload('certificate2')" @dragover.prevent="" @drop="handleFileDrop($event, 'certificate2')">
+                        <div v-if="!uploadedFiles.certificate2">
+                          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin: 0 auto 8px;">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14,2 14,8 20,8"></polyline>
+                          </svg>
+                          <p>點擊上傳或拖拉檔案至此</p>
+                          <p class="meta">JPG、PNG 格式</p>
+                        </div>
+                        <div v-else="" class="status status-success">
+                          ✓ {{ uploadedFiles.certificate2.name }}
+                        </div>
+                      </div>
+                      <div v-if="aiResults.certificate2" class="status" :class="aiResults.certificate2.status">
+                        {{ aiResults.certificate2.message }}
+                      </div>
+                    </div>
+
+                    <div class="field">
+                      <label>證照 3</label>
+                      <div class="file-upload" @click="triggerFileUpload('certificate3')" @dragover.prevent="" @drop="handleFileDrop($event, 'certificate3')">
+                        <div v-if="!uploadedFiles.certificate3">
+                          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin: 0 auto 8px;">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14,2 14,8 20,8"></polyline>
+                          </svg>
+                          <p>點擊上傳或拖拉檔案至此</p>
+                          <p class="meta">JPG、PNG 格式</p>
+                        </div>
+                        <div v-else="" class="status status-success">
+                          ✓ {{ uploadedFiles.certificate3.name }}
+                        </div>
+                      </div>
+                      <div v-if="aiResults.certificate3" class="status" :class="aiResults.certificate3.status">
+                        {{ aiResults.certificate3.message }}
+                      </div>
+                    </div>
+
                   </div>
                 </div>
+
+                <!-- 報名費用 -->
+                <div class="form-grid">
+                  <div class="filled-field"><strong>原報名費用：</strong>TWD 5,600</div>
+                  <div class="filled-field"><strong>證照折抵：</strong><span style="color: var(--success);">-TWD {{ certificateDiscount }}</span></div>
+                  <div class="filled-field" style="grid-column: 1 / -1; padding-top: 12px; border-top: 1px solid var(--border);">
+                    <strong>實際繳費：</strong><span style="color: var(--accent); font-weight: bold; font-size: 20px;">TWD {{ calculatedFee }}</span>
+                  </div>
+                </div>
+
               </div>
 
               <!-- Agreement Section -->
@@ -1497,87 +1683,145 @@
       </section>
     </main>
 
-    <!-- LINE Login Authorization Modal -->
-    <div v-if="showLineModal" class="modal-overlay" @click.self="cancelLineAuth" data-od-id="path-0-5">
+    <!-- LINE Login Step 1: Authorization Modal -->
+    <div v-if="showLineModal &amp;&amp; lineStep === 1" class="modal-overlay" @click.self="cancelLineAuth" data-od-id="path-0-5">
       <div class="line-auth-modal" @click.stop="">
         <div class="line-auth-header">
           <div class="line-app-icon">
             <svg width="40" height="40" viewBox="0 0 24 24" fill="white">
-              <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.627-.63h2.386c.349 0 .63.285.63.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.627-.63.349 0 .631.285.631.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"></path>
+              <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"></path>
             </svg>
           </div>
         </div>
         <div class="line-auth-content">
           <h2 data-od-id="path-0-5-0-1-0">租賃管理報名應用程式</h2>
           <p class="line-provider">提供者：租賃管理培訓中心</p>
-          <p class="line-description">這是一個啟用了 LINE 登錄的租賃管理報名應用程式。</p>
-          
+          <p class="line-description">這是一個啟用了 LINE 登入的租賃管理報名應用程式。</p>
+
           <div class="line-region">
             <strong>國家或地區：</strong> 台灣
           </div>
-          
-          <div class="line-bot-section">
-            <div class="bot-icon">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="#666">
-                <circle cx="8" cy="8" r="1"></circle>
-                <circle cx="12" cy="8" r="1"></circle>
-                <circle cx="16" cy="8" r="1"></circle>
-              </svg>
-            </div>
-            <span class="bot-name">租賃管理官方助手</span>
-            
-            <div class="add-friend-section">
-              <span>加為好友</span>
+
+          <div class="permissions-section">
+            <h3 data-od-id="path-0-5-0-1-4-0">授予此服務以下權限</h3>
+
+            <div class="permission-item">
+              <div class="permission-label">
+                <span>主要個人檔案資訊（必要）</span>
+                <span class="permission-expand">∧</span>
+              </div>
               <label class="toggle-switch">
-                <input type="checkbox" v-model="addAsFriend">
+                <input type="checkbox" checked="" disabled="">
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="permission-item">
+              <div class="permission-label">
+                <span>您的內部識別碼（必要）</span>
+                <span class="permission-expand">∧</span>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" checked="" disabled="">
                 <span class="slider"></span>
               </label>
             </div>
           </div>
-          
-          <p class="friend-notice">
-            若不加此官方帳號為好友，您可能會錯過獨家資訊。
-          </p>
-          
-          <div class="permissions-section">
-            <h3 data-od-id="path-0-5-0-1-6-0">授予此服務以下權限</h3>
-            
-            <div class="permission-item">
-              <span>主要個人檔案資訊（必要）</span>
-              <label class="toggle-switch">
-                <input type="checkbox" checked="" disabled="">
-                <span class="slider"></span>
-              </label>
-            </div>
-            
-            <div class="permission-item">
-              <span>您的內部識別碼（必要）</span>
-              <label class="toggle-switch">
-                <input type="checkbox" checked="" disabled="">
-                <span class="slider"></span>
-              </label>
-            </div>
+
+          <div class="important-notice">
+            <h4 data-od-id="path-0-5-0-1-5-0">重要事項</h4>
+            <ol>
+              <li>請確認您是從「租賃管理培訓中心」下載此應用程式。此應用程式的提供者對於使用非官方來源造成的任何損害概不負責。</li>
+              <li>您所提供的個人資訊之處理方式</li>
+            </ol>
           </div>
         </div>
-        
+
         <div class="line-auth-actions">
-          <button class="line-allow-btn" @click="allowLineAuth" data-od-id="path-0-5-0-2-0">允許</button>
+          <button class="line-allow-btn" @click="goToLineStep2" data-od-id="path-0-5-0-2-0">允許</button>
           <button class="line-cancel-btn" @click="cancelLineAuth" data-od-id="path-0-5-0-2-1">取消</button>
         </div>
       </div>
     </div>
 
+    <!-- LINE Login Step 2: Add Friend Modal -->
+    <div v-if="showLineModal &amp;&amp; lineStep === 2" class="modal-overlay" @click.self="cancelLineAuth" data-od-id="path-0-6">
+      <div class="line-auth-modal line-add-friend-modal" @click.stop="">
+        <div class="line-logo-header">
+          <span class="line-logo-text">LINE</span>
+        </div>
+        <div class="line-add-friend-content">
+          <div class="bot-avatar">
+            <div class="bot-avatar-icon">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="#00c300">
+                <circle cx="6" cy="12" r="2"></circle>
+                <circle cx="12" cy="12" r="2"></circle>
+                <circle cx="18" cy="12" r="2"></circle>
+              </svg>
+            </div>
+          </div>
+          <div class="bot-info">
+            <span class="bot-badge">●</span>
+            <span class="bot-name-text">租賃管理官方助手</span>
+          </div>
+        </div>
+
+        <div class="line-add-friend-footer">
+          <div class="line-footer-links">
+            <a href="#" data-od-id="path-0-6-0-2-0-0">關於 LINE</a>
+            <span>|</span>
+            <a href="#" data-od-id="path-0-6-0-2-0-2">隱私權政策</a>
+            <span>|</span>
+            <a href="#" data-od-id="path-0-6-0-2-0-4">服務條款</a>
+          </div>
+          <div class="line-copyright">© LY Corporation</div>
+        </div>
+
+        <div class="line-auth-actions">
+          <button class="line-allow-btn" @click="allowLineAuth" data-od-id="path-0-6-0-3-0">加入好友</button>
+          <button class="line-cancel-btn" @click="skipAddFriend" data-od-id="path-0-6-0-3-1">取消</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Developer Notes (開發待辦) -->
+    <div style="position: fixed; bottom: 16px; right: 16px; z-index: 50;">
+      <details style="background: #1a1a2e; color: #eee; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.3); max-width: 400px; font-size: 13px;">
+        <summary style="padding: 10px 14px; cursor: pointer; font-weight: 600; color: #ffd700; display: flex; align-items: center; gap: 8px;">
+          🛠️ 開發待辦
+        </summary>
+        <div style="padding: 12px 14px; border-top: 1px solid #333;">
+          <div style="margin-bottom: 12px;">
+            <strong style="color: #4fc3f7;">LINE 登錄整合</strong>
+            <p style="margin: 6px 0 0; line-height: 1.5; color: #bbb;">
+              實作 LINE Login + 加入官方帳號好友功能
+            </p>
+          </div>
+          <div style="background: #0d1117; border-radius: 6px; padding: 10px; margin-bottom: 8px;">
+            <div style="font-size: 11px; color: #8b949e; margin-bottom: 4px;">API 文件參考：</div>
+            <a href="https://developers.line.biz/en/docs/line-login/link-a-bot/#redirect-users" target="_blank" style="color: #58a6ff; word-break: break-all; font-family: ui-monospace, monospace; font-size: 12px;" data-od-id="path-0-7-0-1-1-1">
+              developers.line.biz/en/docs/line-login/link-a-bot/#redirect-users
+            </a>
+          </div>
+          <ul style="margin: 8px 0 0; padding-left: 18px; color: #9ca3af; line-height: 1.6;">
+            <li>使用 <code style="background: #333; padding: 1px 4px; border-radius: 3px;">bot_prompt=aggressive</code> 參數</li>
+            <li>授權後重導向至加入好友頁面</li>
+            <li>處理用戶拒絕加入好友的情境</li>
+          </ul>
+        </div>
+      </details>
+    </div>
+
     <!-- Query Page -->
-    <main v-if="currentPage === 'query'" data-od-id="path-0-6">
+    <main v-if="currentPage === 'query'" data-od-id="path-0-8">
       <section class="section" data-od-id="query">
-        <div class="container" data-od-id="path-0-6-0-0">
+        <div class="container" data-od-id="path-0-8-0-0">
           <div style="max-width: 900px; margin: 0 auto;">
-            <h1 data-od-id="path-0-6-0-0-0-0">報名查詢</h1>
-            <p class="lead">查詢您的報名記錄和審核結果</p>
+            <h1 data-od-id="path-0-8-0-0-0-0">報名查詢</h1>
 
             <!-- 篩選條件 -->
             <div v-if="!queryResult" class="card" style="margin-top: 24px;">
-              <h3 style="margin-bottom: 16px;" data-od-id="path-0-6-0-0-0-2-0">篩選條件</h3>
+              <h3 style="margin-bottom: 16px;" data-od-id="path-0-8-0-0-0-2-0">篩選條件</h3>
               <div style="display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end;">
                 <div class="field" style="flex: 1; min-width: 200px;">
                   <label>報名狀態</label>
@@ -1598,7 +1842,7 @@
                     <option value="agent">不動產經紀人培訓</option>
                   </select>
                 </div>
-                <button @click="applyFilter" class="btn btn-primary" style="height: 42px;" data-od-id="path-0-6-0-0-0-2-1-2">
+                <button @click="applyFilter" class="btn btn-primary" style="height: 42px;" data-od-id="path-0-8-0-0-0-2-1-2">
                   套用篩選
                 </button>
               </div>
@@ -1631,159 +1875,27 @@
 
             <!-- 返回列表按鈕 -->
             <div v-if="queryResult" style="margin-bottom: 24px;">
-              <button @click="backToList" class="btn" style="display: inline-flex; align-items: center; gap: 8px;" data-od-id="path-0-6-0-0-0-4-0">
+              <button @click="backToList" class="btn" style="display: inline-flex; align-items: center; gap: 8px;" data-od-id="path-0-8-0-0-0-4-0">
                 ← 返回列表
               </button>
             </div>
 
             <!-- 查詢結果 - 卡片式排版（與報名表統一風格） -->
             <div v-if="queryResult" class="stack" style="gap: 24px;">
-              <h2 style="color: var(--fg); margin-bottom: 16px;" data-od-id="path-0-6-0-0-0-5-0">📋 報名詳情</h2>
-
-              <!-- 基本資訊 -->
-              <div class="card">
-                <h3 style="margin-bottom: 20px;" data-od-id="path-0-6-0-0-0-5-1-0">基本資訊</h3>
-                <div class="form-grid">
-                  <div class="filled-field"><strong>報名編號：</strong>{{ queryResult.registrationId }}</div>
-                  <div class="filled-field"><strong>報名狀態：</strong><span class="status" :class="queryResult.statusClass">{{ queryResult.status }}</span></div>
-                  <div class="filled-field"><strong>審核狀態：</strong><span class="status" :class="queryResult.auditStatusClass">{{ queryResult.auditStatus }}</span></div>
-                  <div class="filled-field"><strong>提交時間：</strong>{{ queryResult.submittedAt }}</div>
-                  <div class="filled-field"><strong>審核時間：</strong>{{ queryResult.reviewedAt }}</div>
-                </div>
-              </div>
-
-              <!-- 課程資訊（從報名表來） -->
-              <div class="card">
-                <h3 style="margin-bottom: 20px;" data-od-id="path-0-6-0-0-0-5-2-0">課程資訊</h3>
-                <div class="form-grid">
-                  <div class="filled-field"><strong>課程類型：</strong>{{ queryResult.courseType }}</div>
-                  <div class="filled-field"><strong>選擇班次：</strong>{{ queryResult.courseClass }}</div>
-                  <div class="filled-field"><strong>職業別：</strong>{{ queryResult.occupation }}</div>
-                  <div v-if="queryResult.infoSource" class="filled-field"><strong>課程資訊來源：</strong>{{ queryResult.infoSource }}</div>
-                  <div v-else=""><strong>課程資訊來源：</strong><span class="meta">未填寫</span></div>
-                </div>
-
-                <!-- 課程詳細資訊展示（系統自動帶入） -->
-                <div v-if="queryResult.courseDetails" class="card" style="background: color-mix(in oklch, var(--accent) 5%, transparent); border: 1px solid color-mix(in oklch, var(--accent) 20%, transparent); margin-top: 20px;">
-                  <h4 style="color: var(--accent); margin-bottom: 16px;" data-od-id="path-0-6-0-0-0-5-2-2-0">📚 課程詳細資訊</h4>
-                  <div class="form-grid">
-                    <div class="filled-field"><strong>教室地點：</strong>{{ queryResult.courseDetails.location }}</div>
-                    <div class="filled-field"><strong>上課日期：</strong>{{ queryResult.courseDetails.dates || queryResult.courseDetails.schedule }}</div>
-                    <div class="filled-field"><strong>上課時間：</strong>{{ queryResult.courseDetails.time || '09:00-18:00' }}</div>
-                    <div class="filled-field"><strong>測驗日期：</strong>{{ queryResult.courseDetails.examDate || '待安排' }}</div>
-                    <div class="filled-field" style="grid-column: 1 / -1;"><strong>測驗時間：</strong>{{ queryResult.courseDetails.examTime || '下午13:00~16:00' }}</div>
-                  </div>
-                </div>
-
-                <div class="form-grid" style="margin-top: 20px;">
+              <!-- 審核意見 -->
+              <div v-if="queryResult.auditComments" class="card" style="background: color-mix(in oklch, var(--success) 5%, transparent); border: 1px solid color-mix(in oklch, var(--success) 20%, transparent);">
+                <h4 style="color: var(--success); margin-bottom: 16px;" data-od-id="path-0-8-0-0-0-5-9-0">✅ 審核意見</h4>
+                <div class="stack" style="gap: 12px;">
                   <div class="filled-field">
-                    <strong>參加訓練原因：</strong>
-                    <span>{{ queryResult.trainingReason }}</span>
-                    <span v-if="queryResult.trainingReasonOther"> - {{ queryResult.trainingReasonOther }}</span>
-                  </div>
-                  <div class="filled-field">
-                    <strong>課前了解程度：</strong>
-                    <span>{{ getPriorKnowledgeText(queryResult.priorKnowledge) }}</span>
-                  </div>
-                </div>
-              </div>
-
-              <!-- 個人基本資料 -->
-              <div class="card">
-                <h3 style="margin-bottom: 20px;" data-od-id="path-0-6-0-0-0-5-3-0">個人基本資料</h3>
-                <div class="form-grid">
-                  <div class="filled-field"><strong>姓名：</strong>{{ queryResult.name }}</div>
-                  <div v-if="queryResult.englishName" class="filled-field"><strong>英文護照名：</strong>{{ queryResult.englishName }}</div>
-                  <div v-else=""><strong>英文護照名：</strong><span class="meta">未填寫</span></div>
-                  <div class="filled-field"><strong>性別：</strong>{{ queryResult.gender }}</div>
-                  <div class="filled-field"><strong>身份證字號：</strong>{{ queryResult.idNumber }}</div>
-                  <div class="filled-field"><strong>學歷：</strong>{{ queryResult.education }}</div>
-                  <div class="filled-field"><strong>出生年月日：</strong>民國 {{ queryResult.birthYear }} 年 {{ queryResult.birthMonth }} 月 {{ queryResult.birthDay }} 日</div>
-                </div>
-              </div>
-
-              <!-- 工作資訊 -->
-              <div class="card">
-                <h3 style="margin-bottom: 20px;" data-od-id="path-0-6-0-0-0-5-4-0">工作資訊</h3>
-                <div class="form-grid">
-                  <div class="filled-field"><strong>服務單位：</strong>{{ queryResult.company }}</div>
-                  <div class="filled-field"><strong>職稱：</strong>{{ queryResult.jobTitle }}</div>
-                </div>
-              </div>
-
-              <!-- 聯絡資訊 -->
-              <div class="card">
-                <h3 style="margin-bottom: 20px;" data-od-id="path-0-6-0-0-0-5-5-0">聯絡資訊</h3>
-                <div class="form-grid">
-                  <div v-if="queryResult.registeredAddress" class="filled-field" style="grid-column: 1 / -1;"><strong>戶籍地址：</strong>{{ queryResult.registeredAddress }}</div>
-                  <div v-else="" style="grid-column: 1 / -1;"><strong>戶籍地址：</strong><span class="meta">未填寫</span></div>
-                  <div class="filled-field" style="grid-column: 1 / -1;"><strong>通訊地址：</strong>{{ queryResult.mailingAddress }}</div>
-                  <div v-if="queryResult.companyPhone" class="filled-field"><strong>公司電話：</strong>{{ queryResult.companyPhone }}</div>
-                  <div v-else=""><strong>公司電話：</strong><span class="meta">未填寫</span></div>
-                  <div v-if="queryResult.homePhone" class="filled-field"><strong>住家電話：</strong>{{ queryResult.homePhone }}</div>
-                  <div v-else=""><strong>住家電話：</strong><span class="meta">未填寫</span></div>
-                  <div class="filled-field"><strong>手機：</strong>{{ queryResult.mobile }}</div>
-                  <div class="filled-field"><strong>電子信箱：</strong>{{ queryResult.email }}</div>
-                </div>
-              </div>
-
-              <!-- 文件上傳狀態 -->
-              <div class="card">
-                <h3 style="margin-bottom: 20px;" data-od-id="path-0-6-0-0-0-5-6-0">文件上傳</h3>
-                <div class="stack" style="gap: 16px;">
-                  <div class="card" style="background: var(--bg);">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                      <strong>身份證正反面</strong>
-                      <span class="status" :class="queryResult.documents.idCard.status === '已上傳' ? 'status-success' : 'status-warn'">{{ queryResult.documents.idCard.status }}</span>
-                    </div>
-                    <div class="meta" style="margin-bottom: 4px;">檔案：{{ queryResult.documents.idCard.fileName || '未上傳' }}</div>
-                    <div class="meta">AI 審核：{{ queryResult.documents.idCard.aiResult }}</div>
-                  </div>
-
-                  <div class="card" style="background: var(--bg);">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                      <strong>畢業證書</strong>
-                      <span class="status" :class="queryResult.documents.diploma.status === '已上傳' ? 'status-success' : 'status-warn'">{{ queryResult.documents.diploma.status }}</span>
-                    </div>
-                    <div class="meta" style="margin-bottom: 4px;">檔案：{{ queryResult.documents.diploma.fileName || '未上傳' }}</div>
-                    <div class="meta">AI 審核：{{ queryResult.documents.diploma.aiResult }}</div>
-                  </div>
-
-                  <div class="card" style="background: var(--bg);">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                      <strong>相關證照（選填）</strong>
-                      <span class="status" :class="queryResult.documents.certificates.status === '已上傳' ? 'status-success' : 'status-muted'">{{ queryResult.documents.certificates.status }}</span>
-                    </div>
-                    <div class="meta" style="margin-bottom: 4px;">檔案：{{ queryResult.documents.certificates.fileName || '未上傳' }}</div>
-                    <div class="meta">AI 審核：{{ queryResult.documents.certificates.aiResult }}</div>
-                  </div>
-
-                  <div class="card" style="background: var(--bg);">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                      <strong>戶籍謄本或戶口名簿（選填）</strong>
-                      <span class="status" :class="queryResult.documents.householdRecord.status === '已上傳' ? 'status-success' : 'status-muted'">{{ queryResult.documents.householdRecord.status }}</span>
-                    </div>
-                    <div class="meta" style="margin-bottom: 4px;">檔案：{{ queryResult.documents.householdRecord.fileName || '未上傳' }}</div>
-                    <div class="meta">AI 審核：{{ queryResult.documents.householdRecord.aiResult }}</div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- 報名資訊 -->
-              <div class="card">
-                <h3 style="margin-bottom: 20px;" data-od-id="path-0-6-0-0-0-5-7-0">報名資訊</h3>
-                <div class="form-grid">
-                  <div class="filled-field"><strong>原報名費用：</strong>TWD {{ queryResult.originalFee }}</div>
-                  <div class="filled-field"><strong>證照折抵：</strong><span style="color: var(--success);">-TWD {{ queryResult.discount }}</span></div>
-                  <div class="filled-field" style="grid-column: 1 / -1; padding-top: 12px; border-top: 1px solid var(--border);">
-                    <strong>實際繳費：</strong><span style="color: var(--accent); font-weight: bold; font-size: 20px;">TWD {{ queryResult.fee }}</span>
+                    <strong>審核意見：</strong>
+                    <p style="margin-top: 8px;">{{ queryResult.auditComments }}</p>
                   </div>
                 </div>
               </div>
 
               <!-- 匯款資訊 -->
               <div class="card" style="background: color-mix(in oklch, var(--accent) 5%, transparent); border: 1px solid color-mix(in oklch, var(--accent) 20%, transparent);">
-                <h4 style="color: var(--accent); margin-bottom: 16px;" data-od-id="path-0-6-0-0-0-5-8-0">🏦 匯款資訊</h4>
+                <h4 style="color: var(--accent); margin-bottom: 16px;" data-od-id="path-0-8-0-0-0-5-8-0">🏦 匯款資訊</h4>
                 <div class="form-grid" style="margin-bottom: 20px;">
                   <div class="filled-field"><strong>銀行名稱：</strong>{{ queryResult.bankInfo.bankName }}</div>
                   <div class="filled-field"><strong>戶名：</strong>{{ queryResult.bankInfo.accountName }}</div>
@@ -1797,17 +1909,251 @@
                 </div>
               </div>
 
-              <!-- 審核意見 -->
-              <div v-if="queryResult.auditComments" class="card" style="background: color-mix(in oklch, var(--success) 5%, transparent); border: 1px solid color-mix(in oklch, var(--success) 20%, transparent);">
-                <h4 style="color: var(--success); margin-bottom: 16px;" data-od-id="path-0-6-0-0-0-5-9-0">✅ 審核意見</h4>
-                <div class="stack" style="gap: 12px;">
-                  <div class="filled-field">
-                    <strong>審核意見：</strong>
-                    <p style="margin-top: 8px;">{{ queryResult.auditComments }}</p>
+              <!-- 課程資訊（從報名表來） -->
+              <div class="card">
+                <h3 style="margin-bottom: 20px;" data-od-id="path-0-8-0-0-0-5-2-0">課程資訊</h3>
+                <div class="form-grid">
+                  <div class="field">
+                    <label>課程類型</label>
+                    <div class="filled-field" style="font-weight: 500;">{{ queryResult.courseType }}</div>
+                  </div>
+                  <div class="field">
+                    <label>選擇班次</label>
+                    <div class="filled-field" style="font-weight: 500;">{{ queryResult.courseClass }}</div>
+                  </div>
+                </div>
+
+                <!-- 課程詳細資訊展示（系統自動帶入） -->
+                <div v-if="queryResult.courseDetails" class="card" style="background: color-mix(in oklch, var(--accent) 5%, transparent); border: 1px solid color-mix(in oklch, var(--accent) 20%, transparent); margin-top: 20px;">
+                  <h4 style="color: var(--accent); margin-bottom: 16px;" data-od-id="path-0-8-0-0-0-5-2-2-0">📚 課程詳細資訊</h4>
+                  <div class="form-grid">
+                    <div class="field">
+                      <label>教室地點</label>
+                      <div class="filled-field" style="font-weight: 500;">{{ queryResult.courseDetails.location }}</div>
+                    </div>
+                    <div class="field">
+                      <label>上課日期</label>
+                      <div class="filled-field" style="font-weight: 500;">{{ queryResult.courseDetails.dates || queryResult.courseDetails.schedule }}</div>
+                    </div>
+                    <div class="field">
+                      <label>上課時間</label>
+                      <div class="filled-field" style="font-weight: 500;">{{ queryResult.courseDetails.time || '09:00-18:00' }}</div>
+                    </div>
+                    <div class="field">
+                      <label>測驗日期</label>
+                      <div class="filled-field" style="font-weight: 500;">{{ queryResult.courseDetails.examDate || '待安排' }}</div>
+                    </div>
+                    <div class="field" style="grid-column: 1 / -1;">
+                      <label>測驗時間</label>
+                      <div class="filled-field" style="font-weight: 500;">{{ queryResult.courseDetails.examTime || '下午13:00~16:00' }}</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="field" style="margin-top: 20px;">
+                  <label>參加訓練學員職業別</label>
+                  <div class="filled-field" style="font-weight: 500;">{{ queryResult.occupation }}</div>
+                </div>
+
+                <div class="field" style="margin-top: 12px;">
+                  <label>參加訓練原因</label>
+                  <div class="filled-field" style="font-weight: 500;">
+                    {{ queryResult.trainingReason }}
+                    <span v-if="queryResult.trainingReasonOther"> - {{ queryResult.trainingReasonOther }}</span>
+                  </div>
+                </div>
+
+                <div class="field" style="margin-top: 12px;">
+                  <label>上課前對於訓練內容的了解</label>
+                  <div class="filled-field" style="font-weight: 500;">{{ getPriorKnowledgeText(queryResult.priorKnowledge) }}</div>
+                </div>
+
+                <div class="field" style="margin-top: 12px;">
+                  <label>請問您是從哪裡得到此課程報名資訊</label>
+                  <div class="filled-field" style="font-weight: 500;">{{ queryResult.infoSource || '未填寫' }}</div>
+                </div>
+              </div>
+
+              <!-- Personal Information -->
+              <div class="card">
+                <h3 style="margin-bottom: 20px;" data-od-id="path-0-8-0-0-0-5-3-0">個人基本資料</h3>
+
+                <!-- 文件上傳狀態 -->
+                <div class="stack" style="gap: 24px; margin-bottom: 24px; padding-bottom: 24px; border-bottom: 1px solid var(--border);">
+                  <div class="field">
+                    <label>身份證正反面</label>
+                    <div style="background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px;">
+                      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                        <strong>身份證正反面</strong>
+                        <span class="status" :class="queryResult.documents.idCard.status === '已上傳' ? 'status-success' : 'status-warn'">{{ queryResult.documents.idCard.status }}</span>
+                      </div>
+                      <div class="meta" style="margin-bottom: 4px;">檔案：{{ queryResult.documents.idCard.fileName || '未上傳' }}</div>
+                      <div class="meta">AI 審核：{{ queryResult.documents.idCard.aiResult }}</div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 自動填寫的基本資料欄位 -->
+                <div class="form-grid">
+                  <div class="field" style="grid-column: 1 / -1;">
+                    <label>姓名</label>
+                    <div class="filled-field" style="font-weight: 500;">{{ queryResult.name }}</div>
+                  </div>
+
+                  <div class="field">
+                    <label>英文護照名</label>
+                    <div class="filled-field" style="font-weight: 500;">{{ queryResult.englishName || '未填寫' }}</div>
+                  </div>
+
+                  <div class="field">
+                    <label>性別</label>
+                    <div class="filled-field" style="font-weight: 500;">{{ queryResult.gender }}</div>
+                  </div>
+
+                  <div class="field">
+                    <label>身份證字號</label>
+                    <div class="filled-field" style="font-weight: 500;">{{ queryResult.idNumber }}</div>
+                  </div>
+
+                  <div class="field" style="grid-column: 1 / -1;">
+                    <label>出生年月日 (民國)</label>
+                    <div class="filled-field" style="font-weight: 500;">{{ queryResult.birthYear }} 年 {{ queryResult.birthMonth }} 月 {{ queryResult.birthDay }} 日</div>
+                  </div>
+
+                  <div class="field">
+                    <label>學歷</label>
+                    <div class="filled-field" style="font-weight: 500;">{{ queryResult.education }}</div>
+                  </div>
+                </div>
+
+                <!-- 戶籍地址 & 通訊地址 -->
+                <div style="margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--border);">
+                  <div class="field">
+                    <label>戶籍地址</label>
+                    <div class="filled-field" style="font-weight: 500;">{{ queryResult.registeredAddress || '未填寫' }}</div>
+                  </div>
+
+                  <div class="field" style="margin-top: 12px;">
+                    <label>通訊地址</label>
+                    <div class="filled-field" style="font-weight: 500;">{{ queryResult.mailingAddress || '未填寫' }}</div>
                   </div>
                 </div>
               </div>
-            </div>
+
+              <!-- Education -->
+              <div class="card">
+                <h3 style="margin-bottom: 20px;">學歷</h3>
+
+                <!-- 畢業證書上傳 -->
+                <div class="field">
+                  <label>畢業證書</label>
+                  <div style="background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                      <strong>畢業證書</strong>
+                      <span class="status" :class="queryResult.documents.diploma.status === '已上傳' ? 'status-success' : 'status-warn'">{{ queryResult.documents.diploma.status }}</span>
+                    </div>
+                    <div class="meta" style="margin-bottom: 4px;">檔案：{{ queryResult.documents.diploma.fileName || '未上傳' }}</div>
+                    <div class="meta">AI 審核：{{ queryResult.documents.diploma.aiResult }}</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Contact Information -->
+              <div class="card">
+                <h3 style="margin-bottom: 20px;" data-od-id="path-0-8-0-0-0-5-5-0">聯絡資訊</h3>
+                <div class="form-grid">
+                  <div class="field">
+                    <label>公司電話</label>
+                    <div class="filled-field" style="font-weight: 500;">{{ queryResult.companyPhone || '未填寫' }}</div>
+                  </div>
+                  <div class="field">
+                    <label>住家電話</label>
+                    <div class="filled-field" style="font-weight: 500;">{{ queryResult.homePhone || '未填寫' }}</div>
+                  </div>
+                  <div class="field">
+                    <label>手機</label>
+                    <div class="filled-field" style="font-weight: 500;">{{ queryResult.mobile }}</div>
+                  </div>
+                  <div class="field">
+                    <label>電子信箱</label>
+                    <div class="filled-field" style="font-weight: 500;">{{ queryResult.email }}</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Work Information -->
+              <div class="card">
+                <h3 style="margin-bottom: 20px;" data-od-id="path-0-8-0-0-0-5-4-0">工作資訊</h3>
+                <div class="form-grid">
+                  <div class="field">
+                    <label>服務單位</label>
+                    <div class="filled-field" style="font-weight: 500;">{{ queryResult.company }}</div>
+                  </div>
+                  <div class="field">
+                    <label>職稱</label>
+                    <div class="filled-field" style="font-weight: 500;">{{ queryResult.jobTitle }}</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 相關證照上傳 & 報名資訊 -->
+              <div class="card">
+                <h3 style="margin-bottom: 20px;" data-od-id="path-0-8-0-0-0-5-7-0">相關證照上傳 &amp; 報名資訊</h3>
+
+                <!-- 相關證照上傳區域 -->
+                <div style="margin-bottom: 32px; padding-bottom: 32px; border-bottom: 1px solid var(--border);">
+                  <label style="display: block; margin-bottom: 16px; font-weight: 600;">📜 相關證照 (可折抵課程費用)</label>
+                  <div class="stack" style="gap: 16px;">
+
+                    <div class="field">
+                      <label>證照 1</label>
+                      <div style="background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                          <strong>相關證照 1（選填）</strong>
+                          <span class="status" :class="queryResult.documents.certificate1.status === '已上傳' ? 'status-success' : 'status-muted'">{{ queryResult.documents.certificate1.status }}</span>
+                        </div>
+                        <div class="meta" style="margin-bottom: 4px;">檔案：{{ queryResult.documents.certificate1.fileName || '未上傳' }}</div>
+                        <div class="meta">AI 審核：{{ queryResult.documents.certificate1.aiResult }}</div>
+                      </div>
+                    </div>
+
+                    <div class="field">
+                      <label>證照 2</label>
+                      <div style="background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                          <strong>相關證照 2（選填）</strong>
+                          <span class="status" :class="queryResult.documents.certificate2.status === '已上傳' ? 'status-success' : 'status-muted'">{{ queryResult.documents.certificate2.status }}</span>
+                        </div>
+                        <div class="meta" style="margin-bottom: 4px;">檔案：{{ queryResult.documents.certificate2.fileName || '未上傳' }}</div>
+                        <div class="meta">AI 審核：{{ queryResult.documents.certificate2.aiResult }}</div>
+                      </div>
+                    </div>
+
+                    <div class="field">
+                      <label>證照 3</label>
+                      <div style="background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                          <strong>相關證照 3（選填）</strong>
+                          <span class="status" :class="queryResult.documents.certificate3.status === '已上傳' ? 'status-success' : 'status-muted'">{{ queryResult.documents.certificate3.status }}</span>
+                        </div>
+                        <div class="meta" style="margin-bottom: 4px;">檔案：{{ queryResult.documents.certificate3.fileName || '未上傳' }}</div>
+                        <div class="meta">AI 審核：{{ queryResult.documents.certificate3.aiResult }}</div>
+                      </div>
+                    </div>
+
+                  </div>
+                </div>
+
+                <!-- 報名費用 -->
+                <div class="form-grid">
+                  <div class="filled-field"><strong>原報名費用：</strong>TWD {{ queryResult.originalFee }}</div>
+                  <div class="filled-field"><strong>證照折抵：</strong><span style="color: var(--success);">-TWD {{ queryResult.discount }}</span></div>
+                  <div class="filled-field" style="grid-column: 1 / -1; padding-top: 12px; border-top: 1px solid var(--border);">
+                    <strong>實際繳費：</strong><span style="color: var(--accent); font-weight: bold; font-size: 20px;">TWD {{ queryResult.fee }}</span>
+                  </div>
+                </div>
+
+              </div>
 
             <div v-if="queryError" class="card" style="margin-top: 24px; border-color: var(--danger);">
               <p style="color: var(--danger);">{{ queryError }}</p>
@@ -1831,6 +2177,7 @@
         const sidebarOpen = ref(false);
 
         const showLineModal = ref(false);
+        const lineStep = ref(1);
         const addAsFriend = ref(true);
         
         // 從 localStorage 恢復保存的表單資料
@@ -1852,6 +2199,7 @@
             birthYear: '',
             birthMonth: '',
             birthDay: '',
+            nameChanged: false,
             company: '',
             jobTitle: '',
             registeredAddressCity: '',
@@ -1887,14 +2235,18 @@
         const uploadedFiles = ref({
           idCard: null,
           diploma: null,
-          certificates: null,
+          certificate1: null,
+          certificate2: null,
+          certificate3: null,
           household: null
         });
 
         const aiResults = ref({
           idCard: null,
           diploma: null,
-          certificates: null,
+          certificate1: null,
+          certificate2: null,
+          certificate3: null,
           household: null
         });
 
@@ -1930,45 +2282,6 @@
             statusText: '待審核',
             statusClass: 'status-warn',
             fee: '3,500'
-          },
-          {
-            id: 'REG-2024-0605-003',
-            name: '李小華',
-            courseName: '不動產營業員培訓課程',
-            courseType: 'property',
-            courseTypeLabel: '初訓班',
-            courseClass: '6月2班',
-            submitDate: '2024/06/05',
-            status: 'approved',
-            statusText: '已通過',
-            statusClass: 'status-success',
-            fee: '4,000'
-          },
-          {
-            id: 'REG-2024-0601-002',
-            name: '張大明',
-            courseName: '租賃管理人員專業培訓課程',
-            courseType: 'rental',
-            courseTypeLabel: '複訓班',
-            courseClass: '7月班',
-            submitDate: '2024/06/01',
-            status: 'rejected',
-            statusText: '未通過',
-            statusClass: 'status-danger',
-            fee: '3,500'
-          },
-          {
-            id: 'REG-2024-0528-005',
-            name: '陳美玲',
-            courseName: '不動產經紀人培訓課程',
-            courseType: 'agent',
-            courseTypeLabel: '初訓班',
-            courseClass: '7月假日班',
-            submitDate: '2024/05/28',
-            status: 'approved',
-            statusText: '已通過',
-            statusClass: 'status-success',
-            fee: '3,000'
           }
         ]);
 
@@ -2082,9 +2395,11 @@
             // 文件上傳
             documents: {
               idCard: { status: '已上傳', fileName: 'id_card.jpg', aiResult: '審核通過', aiStatus: 'success' },
+              householdRecord: { status: '未上傳', fileName: '', aiResult: '選填，未上傳', aiStatus: 'pending' },
               diploma: { status: '已上傳', fileName: 'diploma.pdf', aiResult: '審核通過', aiStatus: 'success' },
-              certificates: { status: reg.status === 'approved' ? '已上傳' : '未上傳', fileName: reg.status === 'approved' ? 'cert.pdf' : '', aiResult: reg.status === 'approved' ? '審核通過' : '選填，未上傳', aiStatus: reg.status === 'approved' ? 'success' : 'pending' },
-              householdRecord: { status: '未上傳', fileName: '', aiResult: '選填，未上傳', aiStatus: 'pending' }
+              certificate1: { status: reg.status === 'approved' ? '已上傳' : '未上傳', fileName: reg.status === 'approved' ? 'cert1.pdf' : '', aiResult: reg.status === 'approved' ? '審核通過' : '選填，未上傳', aiStatus: reg.status === 'approved' ? 'success' : 'pending' },
+              certificate2: { status: '未上傳', fileName: '', aiResult: '選填，未上傳', aiStatus: 'pending' },
+              certificate3: { status: '未上傳', fileName: '', aiResult: '選填，未上傳', aiStatus: 'pending' }
             },
             // 審核狀態
             status: reg.statusText,
@@ -2142,11 +2457,57 @@
         });
 
         const calculatedFee = computed(() => {
-          let baseFee = 3500;
-          if (aiResults.value.certificates && aiResults.value.certificates.discount) {
-            baseFee -= aiResults.value.certificates.discount;
+          // 计算已上传证照的数量
+          let certificateCount = 0;
+          if (uploadedFiles.value.certificate1) certificateCount++;
+          if (uploadedFiles.value.certificate2) certificateCount++;
+          if (uploadedFiles.value.certificate3) certificateCount++;
+
+          // 根据上传数量计算费用
+          let fee;
+          switch(certificateCount) {
+            case 0:
+              fee = 5600;
+              break;
+            case 1:
+              fee = 5200;
+              break;
+            case 2:
+              fee = 5000;
+              break;
+            case 3:
+              fee = 4600;
+              break;
+            default:
+              fee = 5600;
           }
-          return baseFee.toLocaleString();
+          return fee.toLocaleString();
+        });
+
+        const certificateDiscount = computed(() => {
+          let certificateCount = 0;
+          if (uploadedFiles.value.certificate1) certificateCount++;
+          if (uploadedFiles.value.certificate2) certificateCount++;
+          if (uploadedFiles.value.certificate3) certificateCount++;
+
+          let discount;
+          switch(certificateCount) {
+            case 0:
+              discount = 0;
+              break;
+            case 1:
+              discount = 400;
+              break;
+            case 2:
+              discount = 600;
+              break;
+            case 3:
+              discount = 1000;
+              break;
+            default:
+              discount = 0;
+          }
+          return discount.toLocaleString();
         });
 
         // 必填欄位列表
@@ -2159,10 +2520,20 @@
         const requiredAgreements = ['privacy', 'terms', 'contact'];
         const requiredFiles = ['idCard', 'diploma'];
 
+        // 根據 nameChanged 決定是否需要 household 文件
+        const getRequiredFiles = computed(() => {
+          const files = ['idCard', 'diploma'];
+          if (form.value.nameChanged) {
+            files.push('household');
+          }
+          return files;
+        });
+
         // 計算填寫進度
         const formProgress = computed(() => {
           let filledCount = 0;
-          const totalFields = requiredFormFields.length + requiredAgreements.length + requiredFiles.length;
+          const dynamicRequiredFiles = getRequiredFiles.value;
+          const totalFields = requiredFormFields.length + requiredAgreements.length + dynamicRequiredFiles.length;
 
           // 檢查表單欄位
           requiredFormFields.forEach(field => {
@@ -2179,7 +2550,7 @@
           });
 
           // 檢查文件上傳
-          requiredFiles.forEach(file => {
+          dynamicRequiredFiles.forEach(file => {
             if (uploadedFiles.value[file]) {
               filledCount++;
             }
@@ -2191,6 +2562,8 @@
         // 已填寫的欄位數量
         const filledFieldsCount = computed(() => {
           let count = 0;
+          const dynamicRequiredFiles = getRequiredFiles.value;
+
           requiredFormFields.forEach(field => {
             if (form.value[field] && form.value[field].toString().trim()) {
               count++;
@@ -2201,7 +2574,7 @@
               count++;
             }
           });
-          requiredFiles.forEach(file => {
+          dynamicRequiredFiles.forEach(file => {
             if (uploadedFiles.value[file]) {
               count++;
             }
@@ -2210,7 +2583,9 @@
         });
 
         // 總必填欄位數
-        const totalRequiredFields = requiredFormFields.length + requiredAgreements.length + requiredFiles.length;
+        const totalRequiredFields = computed(() => {
+          return requiredFormFields.length + requiredAgreements.length + getRequiredFiles.value.length;
+        });
 
         // 檢查是否有任何資料
         const hasAnyData = computed(() => {
@@ -2221,8 +2596,8 @@
         });
 
         const canSubmit = computed(() => {
-          return agreements.value.privacy && 
-                 agreements.value.terms && 
+          const baseCheck = agreements.value.privacy &&
+                 agreements.value.terms &&
                  agreements.value.contact &&
                  form.value.name &&
                  form.value.gender &&
@@ -2242,20 +2617,40 @@
                  form.value.priorKnowledge &&
                  uploadedFiles.value.idCard &&
                  uploadedFiles.value.diploma;
+
+          // 如果勾選改過姓名，需要上傳戶籍謄本
+          if (form.value.nameChanged) {
+            return baseCheck && uploadedFiles.value.household;
+          }
+
+          return baseCheck;
         });
 
         // Methods
         const lineLogin = () => {
+          lineStep.value = 1;
           showLineModal.value = true;
+        };
+
+        const goToLineStep2 = () => {
+          lineStep.value = 2;
         };
 
         const allowLineAuth = () => {
           showLineModal.value = false;
+          lineStep.value = 1;
+          currentPage.value = 'register';
+        };
+
+        const skipAddFriend = () => {
+          showLineModal.value = false;
+          lineStep.value = 1;
           currentPage.value = 'register';
         };
 
         const cancelLineAuth = () => {
           showLineModal.value = false;
+          lineStep.value = 1;
         };
 
         const triggerFileUpload = (type) => {
@@ -2291,22 +2686,34 @@
           setTimeout(() => {
             switch(type) {
               case 'idCard':
+                // 模擬 OCR 自動填入身份證資料
+                form.value.idNumber = 'A123456789';
+                form.value.gender = 'male';
+                form.value.birthYear = '85';
+                form.value.birthMonth = '3';
+                form.value.birthDay = '15';
+                form.value.name = '王小明';
+
                 aiResults.value.idCard = {
                   status: 'status-success',
-                  message: '✓ AI 審核通過：身份證資料與填寫內容一致'
+                  message: '✓ AI 審核通過：身份證資料已自動填寫，請確認並修改'
                 };
                 break;
               case 'diploma':
+                // 模擬 OCR 自動填入學歷資料
+                form.value.education = 'bachelor';
+
                 aiResults.value.diploma = {
                   status: 'status-success',
-                  message: '✓ AI 審核通過：學歷符合要求，無需補交其他文件'
+                  message: '✓ AI 審核通過：學歷資料已自動填寫，無需補交其他文件'
                 };
                 break;
-              case 'certificates':
-                aiResults.value.certificates = {
+              case 'certificate1':
+              case 'certificate2':
+              case 'certificate3':
+                aiResults.value[type] = {
                   status: 'status-success',
-                  message: '✓ AI 審核通過：相關證照可折抵 TWD 500 課程費用',
-                  discount: 500
+                  message: '✓ AI 審核通過：證照已驗證'
                 };
                 break;
               case 'household':
@@ -2611,26 +3018,38 @@
 
               // 文件上傳狀態 (顯示為草稿狀態)
               documents: {
-                idCard: { 
-                  status: '草稿狀態', 
+                idCard: {
+                  status: '草稿狀態',
                   fileName: '尚未上傳',
                   aiResult: '請提交報名後上傳文件',
                   aiStatus: 'pending'
                 },
-                diploma: { 
-                  status: '草稿狀態', 
+                householdRecord: {
+                  status: '草稿狀態',
                   fileName: '尚未上傳',
                   aiResult: '請提交報名後上傳文件',
                   aiStatus: 'pending'
                 },
-                certificates: { 
-                  status: '草稿狀態', 
+                diploma: {
+                  status: '草稿狀態',
                   fileName: '尚未上傳',
                   aiResult: '請提交報名後上傳文件',
                   aiStatus: 'pending'
                 },
-                householdRecord: { 
-                  status: '草稿狀態', 
+                certificate1: {
+                  status: '草稿狀態',
+                  fileName: '尚未上傳',
+                  aiResult: '請提交報名後上傳文件',
+                  aiStatus: 'pending'
+                },
+                certificate2: {
+                  status: '草稿狀態',
+                  fileName: '尚未上傳',
+                  aiResult: '請提交報名後上傳文件',
+                  aiStatus: 'pending'
+                },
+                certificate3: {
+                  status: '草稿狀態',
                   fileName: '尚未上傳',
                   aiResult: '請提交報名後上傳文件',
                   aiStatus: 'pending'
@@ -2730,19 +3149,31 @@
                 aiResult: 'AI 審核通過 - 資料與填寫內容一致',
                 aiStatus: 'success'
               },
+              householdRecord: {
+                status: '未上傳',
+                fileName: '',
+                aiResult: '選填，未上傳',
+                aiStatus: 'pending'
+              },
               diploma: {
                 status: '已上傳',
                 fileName: '學士學位證書.pdf',
                 aiResult: 'AI 審核通過 - 學歷驗證通過',
                 aiStatus: 'success'
               },
-              certificates: {
+              certificate1: {
                 status: '未上傳',
                 fileName: '',
                 aiResult: '選填，未上傳',
                 aiStatus: 'pending'
               },
-              householdRecord: {
+              certificate2: {
+                status: '未上傳',
+                fileName: '',
+                aiResult: '選填，未上傳',
+                aiStatus: 'pending'
+              },
+              certificate3: {
                 status: '未上傳',
                 fileName: '',
                 aiResult: '選填，未上傳',
@@ -2789,6 +3220,7 @@
           currentPage,
           sidebarOpen,
           showLineModal,
+          lineStep,
           addAsFriend,
           form,
           agreements,
@@ -2806,6 +3238,7 @@
           generateMockQueryResult,
           courseDetails,
           calculatedFee,
+          certificateDiscount,
           birthYearOptions,
           birthDayOptions,
           canSubmit,
@@ -2813,8 +3246,11 @@
           filledFieldsCount,
           totalRequiredFields,
           hasAnyData,
+          getRequiredFiles,
           lineLogin,
+          goToLineStep2,
           allowLineAuth,
+          skipAddFriend,
           cancelLineAuth,
           triggerFileUpload,
           handleFileSelect,
