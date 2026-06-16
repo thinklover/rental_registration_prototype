@@ -1791,10 +1791,40 @@
           <hr style="border: none; border-top: 1px solid #333; margin: 16px 0;">
 
           <div style="margin-bottom: 12px;">
+            <strong style="color: #4fc3f7;">系統審核流程</strong>
+            <p style="margin: 6px 0 0; line-height: 1.5; color: #bbb;">
+              報名狀態依審核與付款進度流轉
+            </p>
+          </div>
+          <div style="background: #0d1117; border-radius: 6px; padding: 10px; margin-bottom: 12px;">
+            <div style="font-size: 12px; color: #9ca3af; margin-bottom: 8px;">狀態流轉：</div>
+            <ol style="margin: 0; padding-left: 18px; color: #bbb; line-height: 1.8; font-size: 12px;">
+              <li><strong style="color: #ffd700;">收到資料</strong>（審核中）</li>
+              <li><strong style="color: #ffd700;">待付款</strong>（已審核）</li>
+              <li><strong style="color: #ffd700;">報名成功</strong>（已付款）</li>
+            </ol>
+          </div>
+          <ul style="margin: 0; padding-left: 18px; color: #9ca3af; line-height: 1.6;">
+            <li>審核通過後，系統分配<strong style="color: #bbb;">虛擬帳號</strong>給用戶，供其完成付款</li>
+            <li>用戶收到虛擬帳號後進入「待付款」狀態，付款完成後轉為「報名成功」</li>
+          </ul>
+
+          <hr style="border: none; border-top: 1px solid #333; margin: 16px 0;">
+
+          <div style="margin-bottom: 12px;">
             <strong style="color: #4fc3f7;">相關證照折抵邏輯</strong>
             <p style="margin: 6px 0 0; line-height: 1.5; color: #bbb;">
               依課程類型（初訓／複訓）與上傳證照做聯集計算折抵金額
             </p>
+          </div>
+
+          <div style="background: #0d1117; border-radius: 6px; padding: 10px; margin-bottom: 12px;">
+            <div style="font-weight: 600; color: #ffd700; margin-bottom: 8px;">AI 辨識</div>
+            <ol style="margin: 0; padding-left: 18px; color: #bbb; line-height: 1.6; font-size: 12px;">
+              <li>不可以有浮水印</li>
+              <li>需要辨識出姓名、出生年月日、身份證字號</li>
+              <li>有效期限必須大於開課日 + 2 年</li>
+            </ol>
           </div>
 
           <div style="background: #0d1117; border-radius: 6px; padding: 10px; margin-bottom: 12px;">
@@ -2204,24 +2234,25 @@
         { key: 'diploma', label: '畢業證書(AI辨識後自動填寫)' }
       ],
       foreign: [
-        { key: 'diploma', label: '畢業證書' },
-        { key: 'diplomaTranslation', label: '文憑中文譯本' },
-        { key: 'transcripts', label: '歷年成績單' },
-        { key: 'entryExitRecord', label: '入出境紀錄' }
+        { key: 'diploma', label: '原文文憑(經外交部驗證)' },
+        { key: 'diplomaTranslation', label: '原文歷年成績單(經外交部驗證)' },
+        { key: 'transcripts', label: '文憑中文譯本(需公正且學員簽名切結)' },
+        { key: 'entryExitRecord', label: '入出境紀錄(僅限本國人)' }
       ],
       hkmacau: [
         { key: 'hkMacauId', label: '有效的港澳永久居民身份證' },
         { key: 'hkMacauPassport', label: '港澳護照或台灣居留證或定居證' },
-        { key: 'diploma', label: '畢業證書' },
-        { key: 'diplomaTranslation', label: '文憑中文譯本' },
-        { key: 'transcripts', label: '歷年成績單' }
+        { key: 'diploma', label: '原文文憑(經外交部驗證)' },
+        { key: 'diplomaTranslation', label: '原文歷年成績單(經外交部驗證)' },
+        { key: 'transcripts', label: '文憑中文譯本(需公正且學員簽名切結)' },
+        { key: 'transcriptTranslation', label: '歷年成績中文譯本(需公正且學員簽名切結)' }
       ],
       mainland: [
-        { key: 'diploma', label: '畢業證書' },
-        { key: 'transcripts', label: '歷年成績單' },
+        { key: 'diploma', label: '畢業證書(海基會驗證)' },
+        { key: 'transcripts', label: '歷年成績單(海基會驗證)' },
         { key: 'notarization', label: '公證書' },
         { key: 'educationRecognition', label: '教育局採認的學歷證明' },
-        { key: 'entryExitRecord', label: '入出國紀錄' }
+        { key: 'entryExitRecord', label: '入出國紀錄(僅限本國人)，若原為大陸人士，且於畢業後才取得台灣身分證可免繳入出國紀錄' }
       ]
     };
 
@@ -2307,6 +2338,7 @@
           diploma: null,
           diplomaTranslation: null,
           transcripts: null,
+          transcriptTranslation: null,
           entryExitRecord: null,
           hkMacauId: null,
           hkMacauPassport: null,
@@ -2325,6 +2357,7 @@
           diploma: null,
           diplomaTranslation: null,
           transcripts: null,
+          transcriptTranslation: null,
           entryExitRecord: null,
           hkMacauId: null,
           hkMacauPassport: null,
@@ -2815,6 +2848,7 @@
                 break;
               case 'diplomaTranslation':
               case 'transcripts':
+              case 'transcriptTranslation':
               case 'entryExitRecord':
               case 'hkMacauId':
               case 'hkMacauPassport':
