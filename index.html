@@ -553,6 +553,10 @@
     .textarea { min-height: 96px; resize: vertical; line-height: 1.55; }
     .checkbox-field { display: flex; gap: var(--gap-sm); align-items: flex-start; }
     .checkbox { width: 18px; height: 18px; margin-top: 2px; }
+    .radio-group { display: flex; flex-wrap: wrap; gap: 16px 24px; margin-bottom: 24px; }
+    .radio-field { display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+    .radio-field input[type="radio"] { width: 18px; height: 18px; margin: 0; cursor: pointer; accent-color: var(--accent); }
+    .radio-field span { font-size: 15px; }
 
     /* ─── cards ─────────────────────────────────────────────────────── */
     .card {
@@ -1494,41 +1498,56 @@
               <div class="card">
                 <h3 style="margin-bottom: 20px;">學歷</h3>
 
-                <!-- 畢業證書上傳 -->
-                <div class="field">
-                  <label class="required">畢業證書(AI辨識後自動填寫)</label>
-                  <div class="file-upload" @click="triggerFileUpload('diploma')" @dragover.prevent="" @drop="handleFileDrop($event, 'diploma')">
-                    <div v-if="!uploadedFiles.diploma">
-                      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin: 0 auto 8px;">
-                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                        <polyline points="14,2 14,8 20,8"></polyline>
-                      </svg>
-                      <p>點擊上傳或拖拉檔案至此</p>
-                      <p class="meta">支援 JPG、PNG 格式</p>
-                    </div>
-                    <div v-else="" class="status status-success">
-                      ✓ {{ uploadedFiles.diploma.name }}
-                    </div>
-                  </div>
-                  <div v-if="aiResults.diploma" class="status" :class="aiResults.diploma.status">
-                    {{ aiResults.diploma.message }}
-                  </div>
+                <div class="radio-group" role="radiogroup">
+                  <label class="radio-field">
+                    <input type="radio" v-model="form.educationRegion" value="taiwan">
+                    <span>台灣</span>
+                  </label>
+                  <label class="radio-field">
+                    <input type="radio" v-model="form.educationRegion" value="foreign">
+                    <span>國外</span>
+                  </label>
+                  <label class="radio-field">
+                    <input type="radio" v-model="form.educationRegion" value="hkmacau">
+                    <span>港澳</span>
+                  </label>
+                  <label class="radio-field">
+                    <input type="radio" v-model="form.educationRegion" value="mainland">
+                    <span>大陸</span>
+                  </label>
                 </div>
 
-                <!-- 學歷選擇 -->
-                <div style="margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--border);">
-                  <div class="form-grid">
-                    <div class="field">
-                      <label class="required">學歷</label>
-                      <select v-model="form.education" class="select" required="" style="cursor: pointer;">
-                        <option value="">請選擇</option>
-                        <option value="college">專科</option>
-                        <option value="high-school">高中</option>
-                        <option value="vocational">高職</option>
-                        <option value="bachelor">大學</option>
-                        <option value="master">碩士</option>
-                      </select>
+                <div class="stack" style="gap: 24px;">
+                  <div v-for="doc in currentEducationDocuments" :key="doc.key" class="field">
+                    <label class="required">{{ doc.label }}</label>
+                    <div class="file-upload" @click="triggerFileUpload(doc.key)" @dragover.prevent="" @drop="handleFileDrop($event, doc.key)">
+                      <div v-if="!uploadedFiles[doc.key]">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin: 0 auto 8px;">
+                          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                          <polyline points="14,2 14,8 20,8"></polyline>
+                        </svg>
+                        <p>點擊上傳或拖拉檔案至此</p>
+                        <p class="meta">支援 JPG、PNG、PDF 格式</p>
+                      </div>
+                      <div v-else="" class="status status-success">
+                        ✓ {{ uploadedFiles[doc.key].name }}
+                      </div>
                     </div>
+                    <div v-if="aiResults[doc.key]" class="status" :class="aiResults[doc.key].status">
+                      {{ aiResults[doc.key].message }}
+                    </div>
+                  </div>
+
+                  <div v-if="form.educationRegion === 'taiwan'" class="field" style="padding-top: 24px; border-top: 1px solid var(--border);">
+                    <label class="required">學歷</label>
+                    <select v-model="form.education" class="select" required="" style="cursor: pointer;">
+                      <option value="">請選擇</option>
+                      <option value="college">專科</option>
+                      <option value="high-school">高中</option>
+                      <option value="vocational">高職</option>
+                      <option value="bachelor">大學</option>
+                      <option value="master">碩士</option>
+                    </select>
                   </div>
                 </div>
               </div>
@@ -1581,10 +1600,10 @@
                   <label style="display: block; margin-bottom: 16px; font-weight: 600;">📜 相關證照 (可折抵課程費用)</label>
                   <div class="stack" style="gap: 16px;">
 
-                    <div class="field">
-                      <label>證照 1</label>
-                      <div class="file-upload" @click="triggerFileUpload('certificate1')" @dragover.prevent="" @drop="handleFileDrop($event, 'certificate1')">
-                        <div v-if="!uploadedFiles.certificate1">
+                    <div v-for="cert in certificateConfigs" :key="cert.key" class="field">
+                      <label>{{ cert.label }}</label>
+                      <div class="file-upload" @click="triggerFileUpload(cert.key)" @dragover.prevent="" @drop="handleFileDrop($event, cert.key)">
+                        <div v-if="!uploadedFiles[cert.key]">
                           <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin: 0 auto 8px;">
                             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
                             <polyline points="14,2 14,8 20,8"></polyline>
@@ -1593,51 +1612,11 @@
                           <p class="meta">JPG、PNG 格式</p>
                         </div>
                         <div v-else="" class="status status-success">
-                          ✓ {{ uploadedFiles.certificate1.name }}
+                          ✓ {{ uploadedFiles[cert.key].name }}
                         </div>
                       </div>
-                      <div v-if="aiResults.certificate1" class="status" :class="aiResults.certificate1.status">
-                        {{ aiResults.certificate1.message }}
-                      </div>
-                    </div>
-
-                    <div class="field">
-                      <label>證照 2</label>
-                      <div class="file-upload" @click="triggerFileUpload('certificate2')" @dragover.prevent="" @drop="handleFileDrop($event, 'certificate2')">
-                        <div v-if="!uploadedFiles.certificate2">
-                          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin: 0 auto 8px;">
-                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                            <polyline points="14,2 14,8 20,8"></polyline>
-                          </svg>
-                          <p>點擊上傳或拖拉檔案至此</p>
-                          <p class="meta">JPG、PNG 格式</p>
-                        </div>
-                        <div v-else="" class="status status-success">
-                          ✓ {{ uploadedFiles.certificate2.name }}
-                        </div>
-                      </div>
-                      <div v-if="aiResults.certificate2" class="status" :class="aiResults.certificate2.status">
-                        {{ aiResults.certificate2.message }}
-                      </div>
-                    </div>
-
-                    <div class="field">
-                      <label>證照 3</label>
-                      <div class="file-upload" @click="triggerFileUpload('certificate3')" @dragover.prevent="" @drop="handleFileDrop($event, 'certificate3')">
-                        <div v-if="!uploadedFiles.certificate3">
-                          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin: 0 auto 8px;">
-                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                            <polyline points="14,2 14,8 20,8"></polyline>
-                          </svg>
-                          <p>點擊上傳或拖拉檔案至此</p>
-                          <p class="meta">JPG、PNG 格式</p>
-                        </div>
-                        <div v-else="" class="status status-success">
-                          ✓ {{ uploadedFiles.certificate3.name }}
-                        </div>
-                      </div>
-                      <div v-if="aiResults.certificate3" class="status" :class="aiResults.certificate3.status">
-                        {{ aiResults.certificate3.message }}
+                      <div v-if="aiResults[cert.key]" class="status" :class="aiResults[cert.key].status">
+                        {{ aiResults[cert.key].message }}
                       </div>
                     </div>
 
@@ -1786,11 +1765,11 @@
 
     <!-- Developer Notes (開發待辦) -->
     <div style="position: fixed; bottom: 16px; right: 16px; z-index: 50;">
-      <details style="background: #1a1a2e; color: #eee; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.3); max-width: 400px; font-size: 13px;">
+      <details style="background: #1a1a2e; color: #eee; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.3); max-width: 480px; font-size: 13px;">
         <summary style="padding: 10px 14px; cursor: pointer; font-weight: 600; color: #ffd700; display: flex; align-items: center; gap: 8px;">
           🛠️ 開發待辦
         </summary>
-        <div style="padding: 12px 14px; border-top: 1px solid #333;">
+        <div style="padding: 12px 14px; border-top: 1px solid #333; max-height: 70vh; overflow-y: auto;">
           <div style="margin-bottom: 12px;">
             <strong style="color: #4fc3f7;">LINE 登錄整合</strong>
             <p style="margin: 6px 0 0; line-height: 1.5; color: #bbb;">
@@ -1808,6 +1787,73 @@
             <li>授權後重導向至加入好友頁面</li>
             <li>處理用戶拒絕加入好友的情境</li>
           </ul>
+
+          <hr style="border: none; border-top: 1px solid #333; margin: 16px 0;">
+
+          <div style="margin-bottom: 12px;">
+            <strong style="color: #4fc3f7;">相關證照折抵邏輯</strong>
+            <p style="margin: 6px 0 0; line-height: 1.5; color: #bbb;">
+              依課程類型（初訓／複訓）與上傳證照做聯集計算折抵金額
+            </p>
+          </div>
+
+          <div style="background: #0d1117; border-radius: 6px; padding: 10px; margin-bottom: 12px;">
+            <div style="font-weight: 600; color: #ffd700; margin-bottom: 8px;">初訓（最高折抵 1,000 元）</div>
+            <div style="font-size: 12px; color: #9ca3af; margin-bottom: 8px;">課程單元價值：</div>
+            <ol style="margin: 0 0 10px; padding-left: 18px; color: #bbb; line-height: 1.6; font-size: 12px;">
+              <li>不動產租賃及租稅相關法規（400 元）</li>
+              <li>消費者保護相關法規（200 元）</li>
+              <li>公寓大廈管理相關法規（300 元）</li>
+              <li>建築物設備管理維護實務（300 元）</li>
+            </ol>
+            <div style="font-size: 12px; color: #9ca3af; margin-bottom: 6px;">證照對應折抵單元：</div>
+            <ul style="margin: 0 0 10px; padding-left: 18px; color: #bbb; line-height: 1.6; font-size: 12px;">
+              <li><strong>A</strong> 不動產經紀營業員證明：(1+2)，可折抵 600 元</li>
+              <li><strong>B</strong> 不動產經紀人證書：(1+2)，可折抵 600 元</li>
+              <li><strong>C</strong> 公寓大廈管理服務人員認可證：(3+4)，可折抵 600 元</li>
+              <li><strong>D</strong> 地政士開業執照：(1)，可折抵 400 元</li>
+              <li><strong>E</strong> 不動產估價師開業證書：(1)，可折抵 400 元</li>
+            </ul>
+            <div style="font-size: 12px; color: #9ca3af; margin-bottom: 6px;">聯集計算範例：</div>
+            <ul style="margin: 0; padding-left: 18px; color: #bbb; line-height: 1.6; font-size: 12px;">
+              <li>A+D 或 A+E → 折抵 600 元</li>
+              <li>A+B → 折抵 600 元</li>
+              <li>B+D 或 B+E → 折抵 600 元</li>
+              <li>B+C 或 A+C → 折抵 1,000 元</li>
+              <li>C+D 或 C+E → 折抵 1,000 元</li>
+              <li>A+B+C 或 B+C 或 A+C → 折抵 1,000 元</li>
+              <li>D+E → 折抵 400 元</li>
+            </ul>
+          </div>
+
+          <div style="background: #0d1117; border-radius: 6px; padding: 10px;">
+            <div style="font-weight: 600; color: #ffd700; margin-bottom: 8px;">複訓（最高折抵 500 元）</div>
+            <div style="font-size: 12px; color: #9ca3af; margin-bottom: 8px;">課程單元價值：</div>
+            <ol style="margin: 0 0 10px; padding-left: 18px; color: #bbb; line-height: 1.6; font-size: 12px;">
+              <li>不動產租賃及租稅相關法規與實務（300 元）</li>
+              <li>消費者保護相關法規與實務（100 元）</li>
+              <li>公寓大廈管理相關法規及實務（200 元）</li>
+              <li>建築物設備管理維護實務及新知（200 元）</li>
+            </ol>
+            <div style="font-size: 12px; color: #9ca3af; margin-bottom: 6px;">證照對應折抵單元：</div>
+            <ul style="margin: 0 0 10px; padding-left: 18px; color: #bbb; line-height: 1.6; font-size: 12px;">
+              <li><strong>A</strong> 不動產經紀營業員證明：(1+2)，可折抵 400 元</li>
+              <li><strong>B</strong> 不動產經紀人證書：(1+2)，可折抵 400 元</li>
+              <li><strong>C</strong> 公寓大廈管理服務人員認可證：(3+4)，可折抵 400 元</li>
+              <li><strong>D</strong> 地政士開業執照：(1)，可折抵 300 元</li>
+              <li><strong>E</strong> 不動產估價師開業證書：(1)，可折抵 300 元</li>
+            </ul>
+            <div style="font-size: 12px; color: #9ca3af; margin-bottom: 6px;">聯集計算範例：</div>
+            <ul style="margin: 0; padding-left: 18px; color: #bbb; line-height: 1.6; font-size: 12px;">
+              <li>A+D 或 A+E → 折抵 400 元</li>
+              <li>A+B → 折抵 400 元</li>
+              <li>B+D 或 B+E → 折抵 400 元</li>
+              <li>B+C 或 A+C → 折抵 500 元</li>
+              <li>C+D 或 C+E → 折抵 500 元</li>
+              <li>A+B+C → 折抵 500 元</li>
+              <li>D+E → 折抵 300 元</li>
+            </ul>
+          </div>
         </div>
       </details>
     </div>
@@ -2019,11 +2065,6 @@
                     <label>出生年月日 (民國)</label>
                     <div class="filled-field" style="font-weight: 500;">{{ queryResult.birthYear }} 年 {{ queryResult.birthMonth }} 月 {{ queryResult.birthDay }} 日</div>
                   </div>
-
-                  <div class="field">
-                    <label>學歷</label>
-                    <div class="filled-field" style="font-weight: 500;">{{ queryResult.education }}</div>
-                  </div>
                 </div>
 
                 <!-- 戶籍地址 & 通訊地址 -->
@@ -2044,16 +2085,27 @@
               <div class="card">
                 <h3 style="margin-bottom: 20px;">學歷</h3>
 
-                <!-- 畢業證書上傳 -->
-                <div class="field">
-                  <label>畢業證書</label>
-                  <div style="background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                      <strong>畢業證書</strong>
-                      <span class="status" :class="queryResult.documents.diploma.status === '已上傳' ? 'status-success' : 'status-warn'">{{ queryResult.documents.diploma.status }}</span>
+                <div class="field" style="margin-bottom: 16px;">
+                  <label>畢業學校所在地區</label>
+                  <div class="filled-field" style="font-weight: 500;">{{ getEducationRegionText(queryResult.educationRegion) }}</div>
+                </div>
+
+                <div v-if="queryResult.educationRegion === 'taiwan'" class="field" style="margin-bottom: 16px;">
+                  <label>學歷</label>
+                  <div class="filled-field" style="font-weight: 500;">{{ queryResult.education }}</div>
+                </div>
+
+                <div class="stack" style="gap: 16px;">
+                  <div v-for="doc in getEducationDocumentsForRegion(queryResult.educationRegion)" :key="doc.key" class="field">
+                    <label>{{ doc.label }}</label>
+                    <div style="background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px;">
+                      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                        <strong>{{ doc.label }}</strong>
+                        <span class="status" :class="(queryResult.documents[doc.key] && queryResult.documents[doc.key].status === '已上傳') ? 'status-success' : 'status-warn'">{{ queryResult.documents[doc.key] ? queryResult.documents[doc.key].status : '未上傳' }}</span>
+                      </div>
+                      <div class="meta" style="margin-bottom: 4px;">檔案：{{ queryResult.documents[doc.key] ? (queryResult.documents[doc.key].fileName || '未上傳') : '未上傳' }}</div>
+                      <div class="meta">AI 審核：{{ queryResult.documents[doc.key] ? queryResult.documents[doc.key].aiResult : '尚未審核' }}</div>
                     </div>
-                    <div class="meta" style="margin-bottom: 4px;">檔案：{{ queryResult.documents.diploma.fileName || '未上傳' }}</div>
-                    <div class="meta">AI 審核：{{ queryResult.documents.diploma.aiResult }}</div>
                   </div>
                 </div>
               </div>
@@ -2105,39 +2157,15 @@
                   <label style="display: block; margin-bottom: 16px; font-weight: 600;">📜 相關證照 (可折抵課程費用)</label>
                   <div class="stack" style="gap: 16px;">
 
-                    <div class="field">
-                      <label>證照 1</label>
+                    <div v-for="cert in certificateConfigs" :key="cert.key" class="field">
+                      <label>{{ cert.label }}</label>
                       <div style="background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                          <strong>相關證照 1（選填）</strong>
-                          <span class="status" :class="queryResult.documents.certificate1.status === '已上傳' ? 'status-success' : 'status-muted'">{{ queryResult.documents.certificate1.status }}</span>
+                          <strong>{{ cert.label }}（選填）</strong>
+                          <span class="status" :class="queryResult.documents[cert.key].status === '已上傳' ? 'status-success' : 'status-muted'">{{ queryResult.documents[cert.key].status }}</span>
                         </div>
-                        <div class="meta" style="margin-bottom: 4px;">檔案：{{ queryResult.documents.certificate1.fileName || '未上傳' }}</div>
-                        <div class="meta">AI 審核：{{ queryResult.documents.certificate1.aiResult }}</div>
-                      </div>
-                    </div>
-
-                    <div class="field">
-                      <label>證照 2</label>
-                      <div style="background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px;">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                          <strong>相關證照 2（選填）</strong>
-                          <span class="status" :class="queryResult.documents.certificate2.status === '已上傳' ? 'status-success' : 'status-muted'">{{ queryResult.documents.certificate2.status }}</span>
-                        </div>
-                        <div class="meta" style="margin-bottom: 4px;">檔案：{{ queryResult.documents.certificate2.fileName || '未上傳' }}</div>
-                        <div class="meta">AI 審核：{{ queryResult.documents.certificate2.aiResult }}</div>
-                      </div>
-                    </div>
-
-                    <div class="field">
-                      <label>證照 3</label>
-                      <div style="background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px;">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                          <strong>相關證照 3（選填）</strong>
-                          <span class="status" :class="queryResult.documents.certificate3.status === '已上傳' ? 'status-success' : 'status-muted'">{{ queryResult.documents.certificate3.status }}</span>
-                        </div>
-                        <div class="meta" style="margin-bottom: 4px;">檔案：{{ queryResult.documents.certificate3.fileName || '未上傳' }}</div>
-                        <div class="meta">AI 審核：{{ queryResult.documents.certificate3.aiResult }}</div>
+                        <div class="meta" style="margin-bottom: 4px;">檔案：{{ queryResult.documents[cert.key].fileName || '未上傳' }}</div>
+                        <div class="meta">AI 審核：{{ queryResult.documents[cert.key].aiResult }}</div>
                       </div>
                     </div>
 
@@ -2171,6 +2199,43 @@
   <script>
     const { createApp, ref, computed, watch } = Vue;
 
+    const educationDocumentConfigs = {
+      taiwan: [
+        { key: 'diploma', label: '畢業證書(AI辨識後自動填寫)' }
+      ],
+      foreign: [
+        { key: 'diploma', label: '畢業證書' },
+        { key: 'diplomaTranslation', label: '文憑中文譯本' },
+        { key: 'transcripts', label: '歷年成績單' },
+        { key: 'entryExitRecord', label: '入出境紀錄' }
+      ],
+      hkmacau: [
+        { key: 'hkMacauId', label: '有效的港澳永久居民身份證' },
+        { key: 'hkMacauPassport', label: '港澳護照或台灣居留證或定居證' },
+        { key: 'diploma', label: '畢業證書' },
+        { key: 'diplomaTranslation', label: '文憑中文譯本' },
+        { key: 'transcripts', label: '歷年成績單' }
+      ],
+      mainland: [
+        { key: 'diploma', label: '畢業證書' },
+        { key: 'transcripts', label: '歷年成績單' },
+        { key: 'notarization', label: '公證書' },
+        { key: 'educationRecognition', label: '教育局採認的學歷證明' },
+        { key: 'entryExitRecord', label: '入出國紀錄' }
+      ]
+    };
+
+    const certificateConfigs = [
+      { key: 'certificate1', label: '不動產經紀營業員證明' },
+      { key: 'certificate2', label: '公寓大廈管理服務人員認可證' },
+      { key: 'certificate3', label: '不動產經紀人證書' },
+      { key: 'certificate4', label: '地政士開業執照' },
+      { key: 'certificate5', label: '不動產估價師開業證書' }
+    ];
+
+    const certificateFeeTable = [5600, 5200, 5000, 4600, 4400, 4200];
+    const certificateDiscountTable = [0, 400, 600, 1000, 1200, 1400];
+
     createApp({
       setup() {
         const currentPage = ref('login');
@@ -2183,7 +2248,7 @@
         // 從 localStorage 恢復保存的表單資料
         const getSavedFormData = () => {
           const saved = localStorage.getItem('registrationFormData');
-          return saved ? JSON.parse(saved) : {
+          const defaults = {
             courseType: '',
             courseClass: '',
             courseTime: '',
@@ -2196,6 +2261,7 @@
             gender: '',
             idNumber: '',
             education: '',
+            educationRegion: 'taiwan',
             birthYear: '',
             birthMonth: '',
             birthDay: '',
@@ -2215,6 +2281,10 @@
             email: '',
             infoSource: ''
           };
+          if (!saved) return defaults;
+          const data = { ...defaults, ...JSON.parse(saved) };
+          if (!data.educationRegion) data.educationRegion = 'taiwan';
+          return data;
         };
 
         // Registration form data
@@ -2235,18 +2305,36 @@
         const uploadedFiles = ref({
           idCard: null,
           diploma: null,
+          diplomaTranslation: null,
+          transcripts: null,
+          entryExitRecord: null,
+          hkMacauId: null,
+          hkMacauPassport: null,
+          notarization: null,
+          educationRecognition: null,
           certificate1: null,
           certificate2: null,
           certificate3: null,
+          certificate4: null,
+          certificate5: null,
           household: null
         });
 
         const aiResults = ref({
           idCard: null,
           diploma: null,
+          diplomaTranslation: null,
+          transcripts: null,
+          entryExitRecord: null,
+          hkMacauId: null,
+          hkMacauPassport: null,
+          notarization: null,
+          educationRecognition: null,
           certificate1: null,
           certificate2: null,
           certificate3: null,
+          certificate4: null,
+          certificate5: null,
           household: null
         });
 
@@ -2375,6 +2463,7 @@
             gender: '男',
             idNumber: 'A123456789',
             education: '大學',
+            educationRegion: 'taiwan',
             birthYear: 79,
             birthMonth: 1,
             birthDay: 15,
@@ -2396,10 +2485,8 @@
             documents: {
               idCard: { status: '已上傳', fileName: 'id_card.jpg', aiResult: '審核通過', aiStatus: 'success' },
               householdRecord: { status: '未上傳', fileName: '', aiResult: '選填，未上傳', aiStatus: 'pending' },
-              diploma: { status: '已上傳', fileName: 'diploma.pdf', aiResult: '審核通過', aiStatus: 'success' },
-              certificate1: { status: reg.status === 'approved' ? '已上傳' : '未上傳', fileName: reg.status === 'approved' ? 'cert1.pdf' : '', aiResult: reg.status === 'approved' ? '審核通過' : '選填，未上傳', aiStatus: reg.status === 'approved' ? 'success' : 'pending' },
-              certificate2: { status: '未上傳', fileName: '', aiResult: '選填，未上傳', aiStatus: 'pending' },
-              certificate3: { status: '未上傳', fileName: '', aiResult: '選填，未上傳', aiStatus: 'pending' }
+              ...buildEducationDocuments('taiwan', true),
+              ...buildCertificateDocuments(reg.status === 'approved', reg.status === 'approved' ? ['certificate1'] : []),
             },
             // 審核狀態
             status: reg.statusText,
@@ -2457,72 +2544,80 @@
         });
 
         const calculatedFee = computed(() => {
-          // 计算已上传证照的数量
-          let certificateCount = 0;
-          if (uploadedFiles.value.certificate1) certificateCount++;
-          if (uploadedFiles.value.certificate2) certificateCount++;
-          if (uploadedFiles.value.certificate3) certificateCount++;
-
-          // 根据上传数量计算费用
-          let fee;
-          switch(certificateCount) {
-            case 0:
-              fee = 5600;
-              break;
-            case 1:
-              fee = 5200;
-              break;
-            case 2:
-              fee = 5000;
-              break;
-            case 3:
-              fee = 4600;
-              break;
-            default:
-              fee = 5600;
-          }
+          const certificateCount = getCertificateCount();
+          const fee = certificateFeeTable[Math.min(certificateCount, certificateFeeTable.length - 1)];
           return fee.toLocaleString();
         });
 
         const certificateDiscount = computed(() => {
-          let certificateCount = 0;
-          if (uploadedFiles.value.certificate1) certificateCount++;
-          if (uploadedFiles.value.certificate2) certificateCount++;
-          if (uploadedFiles.value.certificate3) certificateCount++;
-
-          let discount;
-          switch(certificateCount) {
-            case 0:
-              discount = 0;
-              break;
-            case 1:
-              discount = 400;
-              break;
-            case 2:
-              discount = 600;
-              break;
-            case 3:
-              discount = 1000;
-              break;
-            default:
-              discount = 0;
-          }
+          const certificateCount = getCertificateCount();
+          const discount = certificateDiscountTable[Math.min(certificateCount, certificateDiscountTable.length - 1)];
           return discount.toLocaleString();
         });
 
         // 必填欄位列表
         const requiredFormFields = [
-          'name', 'gender', 'idNumber', 'education', 'birthYear', 'birthMonth', 'birthDay',
+          'name', 'gender', 'idNumber', 'educationRegion', 'birthYear', 'birthMonth', 'birthDay',
           'company', 'jobTitle', 'mobile', 'email', 'courseType',
           'courseClass', 'occupation', 'trainingReason', 'priorKnowledge'
         ];
 
-        const requiredAgreements = ['privacy', 'terms', 'contact'];
-        const requiredFiles = ['idCard', 'diploma'];
+        const dynamicRequiredFormFields = computed(() => {
+          const fields = [...requiredFormFields];
+          if (form.value.educationRegion === 'taiwan') {
+            fields.push('education');
+          }
+          return fields;
+        });
 
-        // 根據 nameChanged 決定是否需要 household 文件
+        const requiredAgreements = ['privacy', 'terms', 'contact'];
+
+        const currentEducationDocuments = computed(() => {
+          return educationDocumentConfigs[form.value.educationRegion] || [];
+        });
+
+        const getEducationDocumentsForRegion = (region) => {
+          return educationDocumentConfigs[region] || educationDocumentConfigs.taiwan;
+        };
+
+        const createDraftDocument = () => ({
+          status: '草稿狀態',
+          fileName: '尚未上傳',
+          aiResult: '請提交報名後上傳文件',
+          aiStatus: 'pending'
+        });
+
+        const buildEducationDocuments = (region, uploaded = false) => {
+          const docs = {};
+          getEducationDocumentsForRegion(region).forEach(doc => {
+            docs[doc.key] = uploaded
+              ? { status: '已上傳', fileName: doc.key + '.pdf', aiResult: '審核通過', aiStatus: 'success' }
+              : createDraftDocument();
+          });
+          return docs;
+        };
+
+        const buildCertificateDocuments = (uploaded = false, uploadedKeys = [], useDraft = false) => {
+          const docs = {};
+          certificateConfigs.forEach(cert => {
+            const isUploaded = uploaded && (uploadedKeys.length === 0 || uploadedKeys.includes(cert.key));
+            docs[cert.key] = useDraft
+              ? createDraftDocument()
+              : isUploaded
+                ? { status: '已上傳', fileName: cert.key + '.pdf', aiResult: '審核通過', aiStatus: 'success' }
+                : { status: '未上傳', fileName: '', aiResult: '選填，未上傳', aiStatus: 'pending' };
+          });
+          return docs;
+        };
+
+        const getCertificateCount = () => {
+          return certificateConfigs.filter(cert => uploadedFiles.value[cert.key]).length;
+        };
+
+        // 根據學歷地區與 nameChanged 決定必填文件
         const getRequiredFiles = computed(() => {
-          const files = ['idCard', 'diploma'];
+          const files = ['idCard'];
+          currentEducationDocuments.value.forEach(doc => files.push(doc.key));
           if (form.value.nameChanged) {
             files.push('household');
           }
@@ -2533,10 +2628,10 @@
         const formProgress = computed(() => {
           let filledCount = 0;
           const dynamicRequiredFiles = getRequiredFiles.value;
-          const totalFields = requiredFormFields.length + requiredAgreements.length + dynamicRequiredFiles.length;
+          const totalFields = dynamicRequiredFormFields.value.length + requiredAgreements.length + dynamicRequiredFiles.length;
 
           // 檢查表單欄位
-          requiredFormFields.forEach(field => {
+          dynamicRequiredFormFields.value.forEach(field => {
             if (form.value[field] && form.value[field].toString().trim()) {
               filledCount++;
             }
@@ -2564,7 +2659,7 @@
           let count = 0;
           const dynamicRequiredFiles = getRequiredFiles.value;
 
-          requiredFormFields.forEach(field => {
+          dynamicRequiredFormFields.value.forEach(field => {
             if (form.value[field] && form.value[field].toString().trim()) {
               count++;
             }
@@ -2584,7 +2679,7 @@
 
         // 總必填欄位數
         const totalRequiredFields = computed(() => {
-          return requiredFormFields.length + requiredAgreements.length + getRequiredFiles.value.length;
+          return dynamicRequiredFormFields.value.length + requiredAgreements.length + getRequiredFiles.value.length;
         });
 
         // 檢查是否有任何資料
@@ -2596,13 +2691,18 @@
         });
 
         const canSubmit = computed(() => {
+          const educationFilesOk = currentEducationDocuments.value.every(
+            doc => uploadedFiles.value[doc.key]
+          );
+
           const baseCheck = agreements.value.privacy &&
                  agreements.value.terms &&
                  agreements.value.contact &&
                  form.value.name &&
                  form.value.gender &&
                  form.value.idNumber &&
-                 form.value.education &&
+                 (form.value.educationRegion !== 'taiwan' || form.value.education) &&
+                 form.value.educationRegion &&
                  form.value.birthYear &&
                  form.value.birthMonth &&
                  form.value.birthDay &&
@@ -2616,7 +2716,7 @@
                  form.value.trainingReason &&
                  form.value.priorKnowledge &&
                  uploadedFiles.value.idCard &&
-                 uploadedFiles.value.diploma;
+                 educationFilesOk;
 
           // 如果勾選改過姓名，需要上傳戶籍謄本
           if (form.value.nameChanged) {
@@ -2700,17 +2800,36 @@
                 };
                 break;
               case 'diploma':
-                // 模擬 OCR 自動填入學歷資料
-                form.value.education = 'bachelor';
-
-                aiResults.value.diploma = {
+                if (form.value.educationRegion === 'taiwan') {
+                  form.value.education = 'bachelor';
+                  aiResults.value.diploma = {
+                    status: 'status-success',
+                    message: '✓ AI 審核通過：學歷資料已自動填寫，無需補交其他文件'
+                  };
+                } else {
+                  aiResults.value.diploma = {
+                    status: 'status-success',
+                    message: '✓ 檔案已上傳，待人工審核'
+                  };
+                }
+                break;
+              case 'diplomaTranslation':
+              case 'transcripts':
+              case 'entryExitRecord':
+              case 'hkMacauId':
+              case 'hkMacauPassport':
+              case 'notarization':
+              case 'educationRecognition':
+                aiResults.value[type] = {
                   status: 'status-success',
-                  message: '✓ AI 審核通過：學歷資料已自動填寫，無需補交其他文件'
+                  message: '✓ 檔案已上傳，待人工審核'
                 };
                 break;
               case 'certificate1':
               case 'certificate2':
               case 'certificate3':
+              case 'certificate4':
+              case 'certificate5':
                 aiResults.value[type] = {
                   status: 'status-success',
                   message: '✓ AI 審核通過：證照已驗證'
@@ -2878,6 +2997,17 @@
           return occupationOptions[occupation] || occupation || '未填寫';
         };
 
+        // 輔助函數：獲取學歷地區顯示文字
+        const getEducationRegionText = (region) => {
+          const regionOptions = {
+            taiwan: '台灣',
+            foreign: '國外',
+            hkmacau: '港澳',
+            mainland: '大陸'
+          };
+          return regionOptions[region] || region || '未填寫';
+        };
+
         // 輔助函數：獲取學歷顯示文字
         const getEducationText = (education) => {
           const educationOptions = {
@@ -2938,6 +3068,26 @@
           }
         });
 
+        // 切換學歷地區時，清除不再需要的上傳檔案與學歷欄位
+        watch(() => form.value.educationRegion, (newRegion, oldRegion) => {
+          if (!oldRegion || newRegion === oldRegion) return;
+          if (newRegion !== 'taiwan') {
+            form.value.education = '';
+          }
+          const allEducationKeys = [...new Set(
+            Object.values(educationDocumentConfigs).flat().map(doc => doc.key)
+          )];
+          const newKeys = new Set(
+            (educationDocumentConfigs[newRegion] || []).map(doc => doc.key)
+          );
+          allEducationKeys.forEach(key => {
+            if (!newKeys.has(key)) {
+              uploadedFiles.value[key] = null;
+              aiResults.value[key] = null;
+            }
+          });
+        });
+
         // 檢查是否有未提交的資料
         const hasUnsavedData = computed(() => {
           const formHasData = Object.values(form.value).some(value => value && value.toString().trim() !== '');
@@ -2995,6 +3145,7 @@
               gender: formData.gender === 'male' ? '男' : formData.gender === 'female' ? '女' : '未填寫',
               idNumber: formData.idNumber || '未填寫',
               education: getEducationText(formData.education),
+              educationRegion: formData.educationRegion || 'taiwan',
               birthYear: formData.birthYear || '未填寫',
               birthMonth: formData.birthMonth || '',
               birthDay: formData.birthDay || '',
@@ -3018,42 +3169,10 @@
 
               // 文件上傳狀態 (顯示為草稿狀態)
               documents: {
-                idCard: {
-                  status: '草稿狀態',
-                  fileName: '尚未上傳',
-                  aiResult: '請提交報名後上傳文件',
-                  aiStatus: 'pending'
-                },
-                householdRecord: {
-                  status: '草稿狀態',
-                  fileName: '尚未上傳',
-                  aiResult: '請提交報名後上傳文件',
-                  aiStatus: 'pending'
-                },
-                diploma: {
-                  status: '草稿狀態',
-                  fileName: '尚未上傳',
-                  aiResult: '請提交報名後上傳文件',
-                  aiStatus: 'pending'
-                },
-                certificate1: {
-                  status: '草稿狀態',
-                  fileName: '尚未上傳',
-                  aiResult: '請提交報名後上傳文件',
-                  aiStatus: 'pending'
-                },
-                certificate2: {
-                  status: '草稿狀態',
-                  fileName: '尚未上傳',
-                  aiResult: '請提交報名後上傳文件',
-                  aiStatus: 'pending'
-                },
-                certificate3: {
-                  status: '草稿狀態',
-                  fileName: '尚未上傳',
-                  aiResult: '請提交報名後上傳文件',
-                  aiStatus: 'pending'
-                }
+                idCard: createDraftDocument(),
+                householdRecord: createDraftDocument(),
+                ...buildEducationDocuments(formData.educationRegion || 'taiwan'),
+                ...buildCertificateDocuments(false, [], true),
               },
               
               // 審核狀態
@@ -3120,6 +3239,7 @@
             gender: '男',
             idNumber: 'A123456789',
             education: '大學',
+            educationRegion: 'taiwan',
             birthYear: 85,
             birthMonth: 3,
             birthDay: 15,
@@ -3155,30 +3275,8 @@
                 aiResult: '選填，未上傳',
                 aiStatus: 'pending'
               },
-              diploma: {
-                status: '已上傳',
-                fileName: '學士學位證書.pdf',
-                aiResult: 'AI 審核通過 - 學歷驗證通過',
-                aiStatus: 'success'
-              },
-              certificate1: {
-                status: '未上傳',
-                fileName: '',
-                aiResult: '選填，未上傳',
-                aiStatus: 'pending'
-              },
-              certificate2: {
-                status: '未上傳',
-                fileName: '',
-                aiResult: '選填，未上傳',
-                aiStatus: 'pending'
-              },
-              certificate3: {
-                status: '未上傳',
-                fileName: '',
-                aiResult: '選填，未上傳',
-                aiStatus: 'pending'
-              }
+              ...buildEducationDocuments('taiwan', true),
+              ...buildCertificateDocuments()
             },
 
             // 審核狀態
@@ -3247,6 +3345,10 @@
           totalRequiredFields,
           hasAnyData,
           getRequiredFiles,
+          currentEducationDocuments,
+          getEducationDocumentsForRegion,
+          getEducationRegionText,
+          certificateConfigs,
           lineLogin,
           goToLineStep2,
           allowLineAuth,
